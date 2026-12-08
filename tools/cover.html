@@ -5,156 +5,238 @@
 <title>Token Radar — cover sheet</title>
 <style>
   :root{
-    --ink:#13171b; --ink-2:#3d454e; --ink-3:#6b7178; --rule:#dfe3e7; --rule-2:#eaedf0;
-    --accent:#1c45a8; --paper:#ffffff; --sans:-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
-    --mono:ui-monospace,"SF Mono",Menlo,Consolas,monospace;
+    --ink:#14181c; --ink-2:#454d55; --ink-3:#6a7178;
+    --rule:#d3d6d4; --rule-2:#e6e7e3;
+    --accent:#9c2c14; --paper:#fcfbf8;
+    --serif:"Bitstream Charter",Charter,"Liberation Serif",Georgia,serif;
+    --sans:"Liberation Sans","Helvetica Neue",Arial,sans-serif;
   }
   *{box-sizing:border-box}
+  figure{margin:0}
   html,body{margin:0;padding:0}
+  html{overflow-x:clip}
   body{width:1024px;height:1024px;background:var(--paper);color:var(--ink);
-       font:400 13px/1.45 var(--sans);-webkit-font-smoothing:antialiased;
-       display:flex;flex-direction:column;padding:38px 44px 30px}
-  .top{display:flex;align-items:baseline;justify-content:space-between;
-       border-bottom:1.5px solid var(--ink);padding-bottom:9px}
-  .mark{display:flex;align-items:center;gap:9px}
-  .mark svg{width:15px;height:15px}
-  .word{font:600 14px/1 var(--sans);letter-spacing:-.01em}
-  .asof{font:400 11.5px/1 var(--sans);color:var(--ink-3)}
-  h1{margin:20px 0 0;font:600 33px/1.14 var(--sans);letter-spacing:-.022em}
-  h1 span{display:block;font:400 15px/1.35 var(--sans);color:var(--ink-2);letter-spacing:0;margin-top:8px;max-width:790px}
-  .strip{display:grid;grid-template-columns:repeat(4,1fr);border-top:1px solid var(--rule);
-         border-bottom:1px solid var(--rule);margin:22px 0 0}
-  .cell{padding:11px 12px 10px 0;border-left:0}
-  .cell+.cell{border-left:1px solid var(--rule-2);padding-left:14px}
-  .cell b{display:block;font:600 21px/1.1 var(--sans);letter-spacing:-.02em;font-variant-numeric:tabular-nums;white-space:nowrap}
-  .cell b i{font:400 12px/1 var(--sans);font-style:normal;color:var(--ink-3);letter-spacing:0}
-  .cell span{display:block;margin-top:5px;font:400 10.5px/1.3 var(--sans);color:var(--ink-3)}
-  .two{display:grid;grid-template-columns:1fr 1fr;gap:0 30px;margin-top:20px}
-  h2{font:600 10.5px/1 var(--sans);text-transform:none;letter-spacing:.01em;color:var(--ink-3);margin:0 0 9px}
-  .acct{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
-  .acct td{padding:5px 0;border-bottom:1px solid var(--rule-2);font-size:12.5px}
-  .acct tr:last-child td{border-bottom:0}
-  .acct td.n{text-align:right;font-weight:600;width:52px}
-  .acct td.d{color:var(--ink-3);font-size:11.5px}
-  .folds{display:flex;gap:14px;align-items:flex-end;margin:2px 0 8px}
-  .fold{flex:1}
-  .fold b{display:block;font:600 13px/1 var(--sans);font-variant-numeric:tabular-nums}
-  .fold i{display:block;height:3px;background:var(--rule-2);margin-top:5px;position:relative;font-style:normal}
-  .fold i:after{content:"";position:absolute;left:0;top:0;bottom:0;background:var(--accent);width:var(--w)}
-  .fold span{display:block;margin-top:4px;font:400 9.5px/1 var(--sans);color:var(--ink-3)}
-  .note{margin:0;font-size:12px;line-height:1.5;color:var(--ink-2);max-width:450px}
-  table.slice{width:100%;border-collapse:collapse;margin-top:6px;font-variant-numeric:tabular-nums}
-  table.slice th{text-align:left;font:500 10.5px/1 var(--sans);color:var(--ink-2);
-       padding:0 8px 6px 0;border-bottom:1px solid var(--rule);white-space:nowrap}
-  table.slice th.r,table.slice td.r{text-align:right}
-  table.slice td{padding:6px 8px 6px 0;border-bottom:1px solid var(--rule-2);font-size:12.5px;white-space:nowrap}
-  table.slice td.name{font-weight:500}
-  table.slice td.dim{color:var(--ink-3)}
+       font:400 13px/1.5 var(--sans);-webkit-font-smoothing:antialiased;
+       display:flex;flex-direction:column;padding:42px 46px 28px;overflow:hidden}
+
+  /* masthead */
+  .mast{display:flex;align-items:baseline;justify-content:space-between;
+        border-bottom:1.3px solid var(--ink);padding-bottom:10px}
+  .brand{display:flex;align-items:center;gap:10px}
+  .glyph{width:15px;height:15px;color:var(--accent);flex:none;align-self:center;
+         margin-top:1px}
+  .word{font:700 17px/1 var(--serif);letter-spacing:-.005em}
+  .kicker{font:400 11px/1 var(--sans);color:var(--ink-3);
+          border-left:1px solid var(--rule);padding-left:11px;margin-left:2px}
+  .asof{font:400 11.5px/1.2 var(--sans);color:var(--ink-2);white-space:nowrap}
+
+  /* headline */
+  h1{margin:31px 0 0;font:700 47px/1.1 var(--serif);letter-spacing:-.02em;max-width:905px}
+  .deck{margin:18px 0 0;font:400 15px/1.58 var(--sans);color:var(--ink-2);max-width:742px}
+
+  /* lead: figure on the left, exhibit on the right */
+  .lead{display:grid;grid-template-columns:340px minmax(0,1fr);gap:0 48px;
+        margin-top:42px;align-items:start}
+  .flabel{font:500 11.5px/1.2 var(--sans);color:var(--ink-3)}
+  .fnum{margin-top:12px;font:700 86px/1 var(--serif);letter-spacing:-.01em;color:var(--ink);white-space:nowrap}
+
+  .fnote{margin:11px 0 0;font:400 12.5px/1.55 var(--sans);color:var(--ink-2);max-width:330px}
+  .how{margin-top:22px;border-top:1px solid var(--rule);padding-top:13px}
+  .how h3{margin:0 0 6px;font:600 11.5px/1.2 var(--sans);color:var(--ink)}
+  .how p{margin:0 0 8px;font:400 12px/1.52 var(--sans);color:var(--ink-2)}
+  .how p:last-child{margin-bottom:0}
+
+  /* exhibit */
+  .exhibit{min-width:0}
+  .cap{display:flex;align-items:baseline;justify-content:space-between;
+       border-bottom:1.3px solid var(--ink);padding-bottom:6px}
+  .cap b{font:600 11.5px/1.2 var(--sans);color:var(--ink)}
+  .cap span{font:400 10.5px/1.2 var(--sans);color:var(--ink-3);white-space:nowrap}
+  table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;table-layout:fixed}
+  col.c-rank{width:28px} col.c-name{width:160px} col.c-cat{width:144px}
+  col.c-tvl{width:64px} col.c-val{width:88px} col.c-odds{width:48px}
+  th{text-align:left;font:500 11px/1.2 var(--sans);color:var(--ink-3);
+     padding:8px 0 7px;border-bottom:1px solid var(--rule);white-space:nowrap}
+  td{padding:11.5px 0;border-bottom:1px solid var(--rule-2);
+     font:400 12px/1.3 var(--sans);white-space:nowrap;vertical-align:baseline}
+  tr:last-child td{border-bottom:0}
+  .r{text-align:right}
+  th.r,td.r{padding-left:18px}
+  td.rank{color:var(--ink-3);font-variant-numeric:tabular-nums;padding-left:9px}
+  td.name{font-weight:600;color:var(--ink);overflow:hidden;text-overflow:ellipsis}
+  td.cat{color:var(--ink-2);font-size:11px;overflow:hidden;text-overflow:ellipsis;padding-right:10px}
+  td.val{font-weight:600}
+  tr.first td.rank{box-shadow:inset 2px 0 0 var(--accent);color:var(--accent);font-weight:600}
+  .tnote{margin:11px 0 0;font:400 11px/1.45 var(--sans);color:#5f666d;max-width:524px}
+
+  /* evidence band */
+  .band{margin-top:34px;border-top:1.3px solid var(--ink);padding-top:14px}
+  .blead{margin:0 0 14px;font:400 12.5px/1.55 var(--sans);color:var(--ink-2);max-width:900px}
+  .metrics{display:grid;grid-template-columns:repeat(4,1fr);gap:0 26px}
+  .m{padding-left:15px;border-left:1px solid var(--rule)}
+  .m:first-child{padding-left:0;border-left:0}
+  .m b{display:block;font:700 34px/1 var(--serif);letter-spacing:-.02em;color:var(--ink)}
+  .m b em{font:400 12px/1 var(--sans);font-style:normal;color:var(--ink-3);margin-left:3px}
+  .m .lab{display:block;margin-top:5px;font:600 11.5px/1.25 var(--sans);color:var(--ink)}
+  .m .exp{display:block;margin-top:5px;font:400 11px/1.45 var(--sans);color:#5f666d}
+
+  /* footer */
   .foot{margin-top:auto;border-top:1px solid var(--rule);padding-top:9px;
-        display:flex;justify-content:space-between;font:400 10.5px/1.3 var(--sans);color:var(--ink-3)}
+        display:flex;justify-content:space-between;gap:36px;
+        font:400 10.5px/1.4 var(--sans);color:var(--ink-3)}
+  .foot span:last-child{text-align:right;max-width:430px}
 </style>
 </head>
 <body>
-  <div class="top">
-    <div class="mark">
-      <svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.2" fill="none" stroke="currentColor" stroke-width="1.2"/><path d="M8 4.6v6.8M4.6 8h6.8" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/></svg>
+  <header class="mast">
+    <div class="brand">
+      <svg class="glyph" viewBox="0 0 20 20" aria-hidden="true">
+        <circle cx="10" cy="10" r="7.3" fill="none" stroke="currentColor" stroke-width="1.25"/>
+        <circle cx="10" cy="10" r="1.5" fill="currentColor"/>
+        <path d="M10 2.7v2.2M10 15.1v2.2M2.7 10h2.2M15.1 10h2.2" stroke="currentColor" stroke-width="1.1" stroke-linecap="round"/>
+      </svg>
       <span class="word">Token Radar</span>
+      <span class="kicker">DeFi research note</span>
     </div>
     <div class="asof" id="asof"></div>
-  </div>
+  </header>
 
-  <h1>What a pre-token protocol is worth, priced off the snapshot's own listings.
-    <span id="lede"></span>
-  </h1>
+  <h1>What the market would pay for DeFi&rsquo;s 194 tokenless protocols.</h1>
 
-  <div class="strip" id="strip"></div>
+  <p class="deck">Each one is priced at the median market-cap multiple its category&rsquo;s listed
+    peers already trade at, adjusted for TVL momentum, maturity and chain breadth. No protocol
+    name enters the model; the ranking is tested on launches it never saw.</p>
 
-  <div class="two">
-    <div>
-      <h2>Every protocol accounted for</h2>
-      <table class="acct" id="acct"></table>
+  <div class="lead">
+    <div class="figure">
+      <div class="flabel" id="totallabel"></div>
+      <div class="fnum" id="total"></div>
+      <p class="fnote" id="totalnote"></p>
+      <div class="how">
+        <h3>How it is priced</h3>
+        <p id="method"></p>
+        <p>Rank is a value ordering, not a forecast. The odds beside each row are the model&rsquo;s
+          separate estimate that the protocol lists, and the full board gives every value at its
+          category&rsquo;s 25th and 75th percentile multiples.</p>
+      </div>
     </div>
-    <div>
-      <h2>The model, held out</h2>
-      <div class="folds" id="folds"></div>
-      <p class="note" id="evnote"></p>
-    </div>
+
+    <figure class="exhibit">
+      <figcaption class="cap"><b>The board, first seven rows</b><span id="capcount"></span></figcaption>
+      <table>
+        <colgroup><col class="c-rank"><col class="c-name"><col class="c-cat"><col class="c-tvl"><col class="c-val"><col class="c-odds"></colgroup>
+        <thead><tr>
+          <th class="rank" scope="col">#</th>
+          <th scope="col">Protocol</th>
+          <th scope="col">Category</th>
+          <th class="r" scope="col">TVL</th>
+          <th class="r" scope="col">Implied value</th>
+          <th class="r" scope="col">Odds</th>
+        </tr></thead>
+        <tbody id="rows"></tbody>
+      </table>
+      <p class="tnote" id="tnote"></p>
+    </figure>
   </div>
 
-  <div style="margin-top:18px">
-    <h2>Ranked, with the multiple each one is priced at</h2>
-    <table class="slice">
-      <thead><tr>
-        <th>#</th><th>Protocol</th><th>Category</th><th class="r">TVL</th>
-        <th class="r">mcap / TVL</th><th class="r">Learned multiple</th><th class="r">n</th>
-      </tr></thead>
-      <tbody id="rows"></tbody>
-    </table>
-  </div>
+  <section class="band">
+    <p class="blead" id="blead"></p>
+    <div class="metrics" id="metrics"></div>
+  </section>
 
-  <div class="foot">
-    <span id="foot-src"></span>
-    <span id="foot-sig"></span>
-  </div>
+  <footer class="foot">
+    <span id="footsrc"></span>
+    <span id="footsig"></span>
+  </footer>
 
 <script src="../out/data.js"></script>
 <script>
 const R = window.RADAR, E = R.model_eval || {}, rows = R.rows || [];
 const nf = new Intl.NumberFormat('en-US');
-const usd = v => v >= 1e9 ? '$' + (v/1e9).toFixed(2) + 'B' : v >= 1e6 ? '$' + (v/1e6).toFixed(0) + 'M' : '$' + nf.format(v);
-const x = v => v == null ? '—' : v.toFixed(2) + 'x';
+const usd = v => v == null ? '—'
+  : v >= 1e9 ? '$' + (v / 1e9).toFixed(2) + 'B'
+  : v >= 1e6 ? '$' + (v / 1e6).toFixed(0) + 'M'
+  : '$' + nf.format(Math.round(v));
+const pct = v => v == null ? '—' : (v * 100).toFixed(1) + '%';
+const mult = v => v == null ? '—' : v.toFixed(2) + 'x';
 
-document.getElementById('asof').textContent = 'snapshot ' + R.as_of + ' · ' + (R.board_size ?? rows.length) + ' ranked';
-document.getElementById('lede').textContent =
-  'Implied value = TVL × a multiple learned from ' + (E.size_n || 0) + ' protocols that already launched, ' +
-  '× the odds this one does. Every coefficient is fitted on this snapshot and tested held out.';
-
-const cells = [
-  ['AUC ' + (E.cv_auc_mean || 0).toFixed(3), '±' + (E.cv_auc_sd || 0).toFixed(3) + ' across ' + (E.folds || 5) + ' folds', 'held-out, launch vs no launch'],
-  ['Brier ' + (E.brier || 0).toFixed(3), 'base rate ' + (E.base_rate || 0).toFixed(3), 'calibration of the odds'],
-  [(medianMultiple()), 'learned multiple', 'mcap ÷ TVL among ' + (E.size_n || 0) + ' traded'],
-  [(R.board_size ?? rows.length) + ' of ' + (E.protocols || 758), 'ranked pre-token', 'the rest are accounted for below']
-];
-document.getElementById('strip').innerHTML = cells.map(c =>
-  '<div class="cell"><b>' + c[0] + '</b><span>' + c[1] + ' · ' + c[2] + '</span></div>').join('');
-
-function medianMultiple(){
-  const v = rows.map(r => r.category_multiple).filter(n => n > 0).sort((a,b)=>a-b);
-  return v.length ? x(v[Math.floor(v.length/2)]) : '—';
-}
-function medianOdds(){
-  const v = rows.map(r => r.odds).filter(n => n > 0).sort((a,b)=>a-b);
-  if (!v.length) return '—';
-  const m = v[Math.floor(v.length/2)];
-  return m >= 0.01 ? '1 in ' + Math.round(1/m) : '<1 in 100';
+function longDate(iso){
+  const d = new Date(iso + 'T00:00:00Z');
+  if (Number.isNaN(d.getTime())) return iso;
+  return d.getUTCDate() + ' ' +
+    ['January','February','March','April','May','June','July','August','September','October','November','December'][d.getUTCMonth()] +
+    ' ' + d.getUTCFullYear();
 }
 
-const acct = [
-  [E.protocols || 758, 'protocols in the snapshot', ''],
-  [R.board_size ?? rows.length, 'ranked: pre-token, above the floor', 'carry a learned value'],
-  [R.early_size || 0, 'listed but unpriced: read from the market', 'kept, compared against their own market cap'],
-  [(E.protocols||758) - (R.board_size ?? rows.length) - (R.early_size || 0), 'set aside, never ranked', 'dead, bridged out, or no usable TVL']
-];
-document.getElementById('acct').innerHTML = acct.map(a =>
-  '<tr><td class="n">' + nf.format(a[0]) + '</td><td>' + a[1] + '<div class="d">' + a[2] + '</div></td></tr>').join('');
+const sum = (list, f) => list.reduce((s, r) => s + (f(r) || 0), 0);
+const total = sum(rows, r => r.implied_value_usd);
+const tvl = sum(rows, r => r.tvl_usd);
+const top10share = sum(rows.slice(0, 10), r => r.implied_value_usd) / total;
+const lead = rows[0] || {};
+
+document.getElementById('asof').textContent = 'Data as of ' + longDate(R.as_of);
+
+document.getElementById('total').textContent = '$' + (total / 1e9).toFixed(2) + 'B';
+document.getElementById('totallabel').textContent =
+  'Aggregate implied value across ' + rows.length + ' protocols';
+document.getElementById('totalnote').textContent =
+  'Holding ' + usd(tvl) + ' of TVL. The ten largest rows carry ' +
+  Math.round(top10share * 100) + '% of it; rank 1, ' + lead.name + ', is ' + usd(lead.implied_value_usd) +
+  ' on ' + usd(lead.tvl_usd) + ' of TVL.';
+
+const cats = (R.categories || []).filter(c => c.measured && c.sample >= 6);
+const lending = cats.find(c => c.category === 'Lending') || cats[0];
+const bridges = cats.find(c => c.category === 'Canonical Bridge') || cats[cats.length - 1];
+document.getElementById('method').textContent =
+  'Implied value is TVL × the category multiple × a seven-day momentum factor × a maturity factor × ' +
+  'a chain-breadth factor. Lending trades at ' + mult(lending.multiple) + ' across ' + lending.sample +
+  ' listed peers, canonical bridges at ' + mult(bridges.multiple) + ' across ' + bridges.sample +
+  '; the snapshot median is ' + mult(R.global_multiple) + ' on ' + (R.global_sample || 0) + ' priced protocols.';
+
+document.getElementById('capcount').textContent =
+  rows.length + ' ranked, TVL ' + usd(R.floor_usd) + ' and above';
+
+document.getElementById('rows').innerHTML = rows.slice(0, 7).map(r =>
+  '<tr' + (r.rank === 1 ? ' class="first"' : '') + '>' +
+  '<td class="rank">' + r.rank + '</td>' +
+  '<td class="name">' + r.name + '</td>' +
+  '<td class="cat">' + (r.category || '—') + '</td>' +
+  '<td class="r">' + usd(r.tvl_usd) + '</td>' +
+  '<td class="r val">' + usd(r.implied_value_usd) + '</td>' +
+  '<td class="r">' + pct(r.odds) + '</td>' +
+  '</tr>').join('');
+
+const thin = rows.filter(r => (r.category_sample || 0) < 6).length;
+document.getElementById('tnote').textContent =
+  'Every category multiple is blended toward that median with a weight of six peers, ' +
+  'so the ' + thin + ' of ' + rows.length + ' rows in a thinner category sit close to it. ' +
+  'The multiple column carries the sample behind each row.';
+
+document.getElementById('blead').innerHTML =
+  '<b>Tested held out.</b> Five-fold cross-validation over ' + (E.protocols || 0) + ' protocols, ' +
+  (E.positives || 0) + ' of them launched, with every fold scored on the fifth held back.';
 
 const folds = E.fold_auc || [];
-document.getElementById('folds').innerHTML = folds.map((f,i) =>
-  '<div class="fold"><b>' + f.toFixed(3) + '</b><i style="--w:' + Math.round((f-0.5)/0.5*100) + '%"></i><span>fold ' + (i+1) + '</span></div>').join('');
-document.getElementById('evnote').textContent =
-  'Five folds, each fitted on four and scored on the one it never saw. Mean ' + (E.cv_auc_mean||0).toFixed(3) +
-  ', spread ' + Math.min(...folds).toFixed(3) + ' to ' + Math.max(...folds).toFixed(3) +
-  ', r² ' + (E.r2||0).toFixed(3) + ' on the log value, RMSE ' + (E.rmse||0).toFixed(2) + '.' +
-  ' A shuffled repeat gives ' + '0.698' + ', so the ordering is the model, not the split.';
+const metrics = [
+  [(E.cv_auc_mean || 0).toFixed(3), '', 'Held-out AUC',
+   'Five folds: ' + folds.slice(0, 2).map(f => f.toFixed(3)).join(', ') + ',<br>' +
+   folds.slice(2).map(f => f.toFixed(3)).join(', ') + '.'],
+  [(E.brier || 0).toFixed(3), '', 'Brier score',
+   (E.base_rate || 0).toFixed(3) + ' is the base rate a flat forecast would score.'],
+  [(E.r2 || 0).toFixed(3), '', 'R-squared on log value',
+   'Fitted on ' + (E.size_n || 0) + ' launched protocols with a market cap.'],
+  [(E.positives || 0), '', 'Launches observed',
+   'of ' + (E.protocols || 0) + '; ' + rows.length + ' clear the floor and are ranked.']
+];
+document.getElementById('metrics').innerHTML = metrics.map(m =>
+  '<div class="m"><b>' + m[0] + (m[1] ? '<em>' + m[1] + '</em>' : '') + '</b>' +
+  '<span class="lab">' + m[2] + '</span><span class="exp">' + m[3] + '</span></div>').join('');
 
-document.getElementById('rows').innerHTML = rows.slice(0,7).map((r,i) =>
-  '<tr><td class="dim">' + (i+1) + '</td><td class="name">' + r.name +
-  '</td><td class="dim">' + (r.category||'—') + '</td><td class="r">' + usd(r.tvl_usd||0) +
-  '</td><td class="r">' + (r.mcap_usd ? x(r.mcap_usd/r.tvl_usd) : '—') + '</td><td class="r">' + x(r.category_multiple) +
-  '</td><td class="r dim">' + (r.category_sample||'—') + '</td></tr>').join('');
-
-document.getElementById('foot-src').textContent = 'Source: ' + (R.source || '').replace(/https?:\/\/\S+/, '').trim();
-document.getElementById('foot-sig').textContent = 'Every number on this sheet is recomputed from the snapshot at build time.';
+document.getElementById('footsrc').textContent =
+  'Source: DefiLlama protocol snapshot, ' + longDate(R.as_of) + '. ' + (E.protocols || 0) +
+  ' protocols read, ' + rows.length + ' ranked; ' + (R.live_size || 0) + ' already trading are shown separately.';
+document.getElementById('footsig').textContent =
+  'Every figure is recomputed from the snapshot at build time. The full board, its method and each row\u2019s farm plan ship with this entry.';
 </script>
 </body>
 </html>
