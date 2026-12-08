@@ -15,7 +15,7 @@
   --accent: #1c45a8;
   --up: #157347;
   --down: #a82727;
-  --row: 34px;
+  --row: 31px;
   --sans: ui-sans-serif, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
   --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
 }
@@ -126,7 +126,7 @@ a { color: var(--accent); }
 .snapshot b { font-weight: 500; color: var(--ink); font-variant-numeric: tabular-nums; }
 .snapshot .sep { color: var(--rule-2); padding: 0 6px; }
 
-main { max-width: 1520px; margin: 0 auto; padding: 0 20px 64px; }
+main {  padding: 0 24px 64px; }
 
 .view[hidden] { display: none; }
 
@@ -216,8 +216,8 @@ table.board { width: 100%; border-collapse: collapse; font-variant-numeric: tabu
   padding: 7px 10px 6px;
   background: var(--field);
   border-bottom: 1px solid var(--rule-2);
-  font: 400 11.5px/1.2 var(--sans);
-  color: var(--ink-3);
+  font: 500 11.5px/1.2 var(--sans);
+  color: var(--ink-2);
   text-align: left;
   white-space: nowrap;
   vertical-align: bottom;
@@ -249,7 +249,7 @@ table.board { width: 100%; border-collapse: collapse; font-variant-numeric: tabu
   height: var(--row);
   padding: 0 10px;
   vertical-align: middle;
-  font: 400 12.5px/1.25 var(--sans);
+  font: 400 13px/1.35 var(--sans);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
