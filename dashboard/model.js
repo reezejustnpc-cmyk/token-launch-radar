@@ -1,4 +1,3 @@
-// Token Radar statistics: launch odds, size curve, bootstrap ranks, farm economics. ESM, no imports.
 const DAY_MS = 86_400_000;
 const AS_OF_MS = Date.UTC(2026, 10, 14); // snapshot date; lane() can override
 const AGE_FILL_DAYS = 540; // fallback age
@@ -13,7 +12,6 @@ const FEATURES = [
   'log_tvl', 'log_age', 'age_known', 'growth_7d', 'log_cat_ratio', 'cat_token_rate',
   'age_tail', 'log_chains', 'growth_rel',
 ];
-// Numeric helpers: each answers for empty input, because the page must not show NaN.
 const num = (v, f) => (typeof v === 'number' && Number.isFinite(v) ? v : f);
 const clamp = (v, lo, hi) => (v < lo ? lo : v > hi ? hi : v);
 const mean = (a) => (a.length ? a.reduce((s, v) => s + v, 0) / a.length : 0);
@@ -21,7 +19,6 @@ const sd = (a) => (a.length < 2 ? 0 : Math.sqrt(mean(a.map((v) => (v - mean(a)) 
 const sigmoid = (z) => 1 / (1 + Math.exp(-clamp(z, -30, 30))); // clamped so exp() cannot overflow
 const logit = (p) => { const q = clamp(p, ODDS_CLIP[0], ODDS_CLIP[1]); return Math.log(q / (1 - q)); };
 const brier = (ys, ps) => (ys.length ? mean(ps.map((p, i) => (p - ys[i]) ** 2)) : 0);
-// The snapshot's own definition of "listed": a market cap or a CoinGecko id.
 const hasToken = (p) => num(p.mcap_usd, 0) > 0 || (typeof p.gecko_id === 'string' && p.gecko_id.length > 0);
 function quantile(values, q) {
   if (!values.length) return 0;
@@ -87,7 +84,6 @@ function contextOf(rows) {
   const gTvl = tvls.length ? median(tvls) : 1, gRate = lanes.length ? pos / lanes.length : 0;
   for (const [c, b] of groups) {
     cat_median[c] = b.tvl.length ? Math.max(median(b.tvl), 1) : gTvl;
-// Shrunk toward the universe rate: a three-row category cannot claim 100%.
     token_rate[c] = (b.pos + RATE_PRIOR * gRate) / (b.n + RATE_PRIOR);
     cat_growth[c] = median(b.growth);
   }
@@ -140,7 +136,6 @@ export function fitLaunchOdds(train) {
     const tr = [], te = [];
     for (let i = 0; i < lanes.length; i += 1) (i % FOLDS === fold ? te : tr).push(i);
     if (!tr.length || !te.length) continue;
-// Rebuilt from the training fold alone, so category stats cannot leak.
     const ctx = contextOf(tr.map((i) => rows[i]));
     const fit = logisticFit(tr.map((i) => vectorFor(ctx, lanes[i])), tr.map((i) => ys[i]));
     const truth = te.map((i) => ys[i]), probs = fit.score(te.map((i) => vectorFor(ctx, lanes[i])));
@@ -171,7 +166,6 @@ export function predictOdds(model, p) {
   const z = vectorFor(ctx, lane(p)).reduce((s, v, j) => s + w[j + 1] * ((v - mu[j]) / sigma[j]), w[0]);
   return clamp(sigmoid(z), 1e-6, 1 - 1e-6);
 }
-// Weighted least squares: normal equations with a 1e-8 ridge, then Gauss-Jordan with pivoting.
 function weightedSolve(X, y, w) {
   const k = X[0].length, M = Array.from({ length: k }, () => new Array(k + 1).fill(0));
   for (let i = 0; i < X.length; i += 1) {
@@ -195,8 +189,6 @@ function weightedSolve(X, y, w) {
   }
   return M.map((row, i) => (Math.abs(row[i]) < 1e-12 ? 0 : row[k] / row[i]));
 }
-// IRLS Huber regression of log(mcap) on log(TVL), log(age) and logit(odds): the multiple is winsorised at
-// its 10th/90th percentile and psi caps each residual; `r2` is held out, `r2_plain` on the raw target.
 const EMPTY_CURVE = {
   a: Math.log(1e6), b: 0.5, c: 0, d: 0, r2: 0, rmse: 0, r2_plain: 0, rmse_plain: 0, n: 0,
   holdout_n: 0, resid: [], resid_sd: 0, beta: [], winsorised: 0, winsor_multiple: [],
@@ -282,14 +274,12 @@ export function bootstrapRanks(rows, samples, seed) {
     return { slug: r.slug, rank_p10: quantile(draws, 0.1), rank_p50: quantile(draws, 0.5), rank_p90: quantile(draws, 0.9) };
   });
 }
-// Assumptions; the 1.25x bar is policy, not a statistic.
 const FARM_ASSUMPTIONS = {
   capital_usd: 5000, gas_usd: 60, hold_days: 90, float_pct: 0.12, airdrop_share: 0.04,
   capital_cost_apr: 0.05, exit_drift: 0, fdv_multiple: 0.35, min_allocation_usd: 150,
   farm_moic: 1.25, watch_moic: 0.75,
 };
 const usd = (value) => `$${Math.round(num(value, 0)).toLocaleString('en-US')}`;
-// Farm economics: a share is capital / (TVL + capital); the pool is airdrop_share of the FDV.
 export function farmEconomics(row, assume) {
   const a = { ...FARM_ASSUMPTIONS, ...(assume && typeof assume === 'object' ? assume : {}) };
   const tvl = Math.max(num(row && row.tvl_usd, 0), 1), odds = clamp(num(row && row.odds, 0.5), 0.001, 0.999);

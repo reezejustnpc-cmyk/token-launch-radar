@@ -218,6 +218,40 @@
       '<table class="cattable"><thead><tr><th>Protocol</th><th class="n">TVL</th><th class="n">mcap / TVL</th></tr></thead><tbody>' +
       body + '</tbody></table>' + pctl;
   }
+
+  // The multiplication, carried out in front of the reader: TVL, then each factor, then the value.
+  function waterfall(r) {
+    var run = r.tvl_usd, rows = '<tr><td>TVL today</td><td class="n"></td><td class="n">' + fmtUsd(run) + '</td></tr>';
+    [['Category multiple, n=' + r.category_sample, r.category_multiple],
+     ['Momentum, ' + fmtPct(r.change_7d), r.growth_multiplier],
+     ['Maturity, ' + fmtAgeLong(r.age_days), r.maturity_multiplier],
+     ['Breadth, ' + r.chains.length + ' chains', r.breadth_multiplier]].forEach(function (p) {
+      run = run * (isNum(p[1]) ? p[1] : 1);
+      rows += '<tr><td>' + p[0] + '</td><td class="n">' + fmtMult(p[1]) + '</td><td class="n">' + fmtUsd(run) + '</td></tr>';
+    });
+    return '<table class="cattable wf"><thead><tr><th>Step</th><th class="n">Factor</th><th class="n">Carried value</th></tr></thead>' +
+      '<tbody>' + rows + '<tr class="wlast"><td>Implied value</td><td class="n"></td><td class="n">' + fmtUsd(r.implied_value_usd) + '</td></tr>' +
+      '</tbody></table><p class="note">Odds are not a factor here. They are a separate claim, printed above.</p>';
+  }
+  // What a position of this size returns if the token lists and the market pays up to 10x its cost.
+  function sensitivity(r, ps) {
+    var odds = isNum(r.odds) ? r.odds : 0, gas = isNum(ps.gas_usd) ? ps.gas_usd : 8, head = '<tr><th>Position</th>';
+    [1, 3, 10].forEach(function (m) { head += '<th class="n">' + m + '\u00d7 exit</th>'; });
+    var body = '';
+    [50, 150, 500].forEach(function (size) {
+      body += '<tr><td>' + fmtUsd(size) + '</td>';
+      [1, 3, 10].forEach(function (m) {
+        var net = size * (m * odds - 1) - gas;
+        body += '<td class="n' + (net >= 0 ? ' pos' : '') + '">' + (net >= 0 ? '+' : '\u2212') + Math.abs(Math.round(net)) + '</td>';
+      });
+      body += '</tr>';
+    });
+    return '<table class="cattable sens"><thead>' + head + '</tr></thead><tbody>' + body + '</tbody></table>' +
+      '<p class="note">Each cell is the position, the exit multiple and the launch odds of ' + fmtOdds(odds) +
+      ', minus the $' + gas + ' of gas and the position itself. Nothing here clears its own cost, which is why the ' +
+      'row reads skip.</p>';
+  }
+
   function renderDetail(slug) {
     var r = slug ? bySlug(slug) : null;
     if (!r) {
@@ -278,17 +312,11 @@
         ['Category multiple', fmtMult(r.category_multiple) + ' <span class="dim">n=' + r.category_sample + '</span>'],
         ['TVL today', fmtUsd(r.tvl_usd)]
       ]) +
+      '<div class="dsec"><h3>How the value is built</h3>' + waterfall(r) + '</div>' +
+      '<div class="dsec"><h3>Net after gas, by position and exit</h3>' + sensitivity(r, ps) + '</div>' +
       '<div class="dsec"><h3>What it costs to farm</h3><ul class="plan">' + chips + '</ul></div>' +
       '<div class="dsec"><h3>Steps</h3><ol class="steps">' + steps + '</ol></div>' +
       '<div class="dsec"><h3>Comparables</h3>' + peersBlock(r) + '</div>' +
-      '<div class="dsec"><h3>How the value is built</h3>' +
-        '<table class="cattable"><tbody>' +
-          '<tr><td>TVL today</td><td class="n">' + fmtUsd(r.tvl_usd) + '</td></tr>' +
-          '<tr><td>Category multiple</td><td class="n">' + fmtMult(r.category_multiple) + '</td></tr>' +
-          '<tr><td>Momentum, ' + fmtPct(r.change_7d) + '</td><td class="n">' + fmtMult(r.growth_multiplier) + '</td></tr>' +
-          '<tr><td>Maturity, ' + fmtAgeLong(r.age_days) + '</td><td class="n">' + fmtMult(r.maturity_multiplier) + '</td></tr>' +
-          '<tr><td>Breadth, ' + r.chains.length + ' chains</td><td class="n">' + fmtMult(r.breadth_multiplier) + '</td></tr>' +
-        '</tbody></table></div>' +
     markRows(slug);
     document.body.classList.add('is-detail');
     var close = detail.querySelector('.dclose');

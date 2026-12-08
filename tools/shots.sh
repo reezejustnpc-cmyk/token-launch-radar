@@ -29,7 +29,7 @@ shotdoc page-proof 1024 1024 "$ROOT/tools/cover.html"
 shot board 1280 900 ""
 # The sheet is taller than the board's fold, so the detail shot runs long enough to hold the whole
 # panel: value, odds, cost to farm, the steps and the comparables.
-shot detail 1280 1200 "#/p/steakhouse-financial"
+shot detail 1280 1440 "#/p/steakhouse-financial"
 shot filtered 1280 900 "?sort=tvl#/q/lending"
 
 # The hand-in copies screenshots/ into out/, so the source tree holds the images that ship.
