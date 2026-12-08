@@ -12,6 +12,7 @@ import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync,
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { boardIssue, buildRadar, dataScript, parseSnapshot } from './lib/model.ts';
+import { buildSignals, withSignals } from './lib/signals.ts';
 import { buildDossier } from './vendor/makefun-board.ts';
 
 const here = fileURLToPath(new URL('.', import.meta.url));
@@ -46,7 +47,11 @@ if (!existsSync(inputFile)) {
 }
 
 const snapshot = parseSnapshot(readFileSync(inputFile, 'utf8'));
-const { board, radar } = buildRadar(snapshot);
+const built = buildRadar(snapshot);
+const board = built.board;
+// The page quotes odds, redrawn rank intervals and a farm verdict, all computed once here from the
+// shipped model. A row without evidence is left without it rather than given a made-up number.
+const radar = withSignals(built.radar, buildSignals(snapshot, built.radar.rows));
 
 // The model refuses to hand out a board the gate would refuse, and says which rule broke.
 const issue = boardIssue(board, snapshot);

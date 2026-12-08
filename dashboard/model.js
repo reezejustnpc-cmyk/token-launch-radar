@@ -5,12 +5,10 @@
 //
 //   1. Would this protocol have a token? Logistic regression over size, age, momentum and the
 //      category's own tokenisation record, scored by 5-fold cross-validation.
-//   2. If it did, how big would it be? Robust (Huber) log-log regression of market cap on TVL,
-//      age and the launch odds from (1).
-//   3. Is farming it worth the money? Pro-rata allocation with caller-supplied assumptions and a
-//      written reason for each verdict.
+//   2. If it did, how big? Robust (Huber) log-log regression of market cap on TVL, age and odds.
+//   3. Is farming it worth the money? Pro-rata allocation, explicit assumptions, written reason.
 
-/** Days are the unit of age everywhere, and every date in the snapshot is a plain YYYY-MM-DD. */
+/** Days are the age unit; every date in the snapshot is a plain YYYY-MM-DD. */
 const DAY_MS = 86_400_000;
 
 /** The snapshot's as_of, used when a caller has no reference date of its own: lane(p, asOf) can
@@ -44,7 +42,7 @@ const FEATURES = [
   'cat_token_rate',
 ];
 
-/** L2 strength, learning rate and iteration count for the logistic fit. Fixed so runs reproduce. */
+/** L2 strength, learning rate and epochs for the logistic fit, fixed so runs reproduce. */
 const L2 = 1.0;
 const LR = 0.6;
 const EPOCHS = 900;
@@ -52,14 +50,14 @@ const EPOCHS = 900;
 /** Folds for cross-validation: row i belongs to fold i % FOLDS. Index order never changes. */
 const FOLDS = 5;
 
-/** Smoothing prior for a category's tokenisation rate, in pseudo-rows, so a 3-row category cannot win. */
+/** Pseudo-rows of prior on a category's token rate, so a three-row category cannot win. */
 const RATE_PRIOR = 4;
 
 /** Huber tuning: 1.345 is the 95%-efficiency constant for a normal, and the MAD scale is floored. */
 const HUBER_DELTA = 1.345;
 const HUBER_SCALE_FLOOR = 0.35;
 
-/** Predicted market caps are clamped to this band; see fitSizeCurve for why. */
+/** Predicted caps are clamped to this band; see fitSizeCurve for why. */
 const MCAP_MIN_USD = 1e5;
 const MCAP_MAX_USD = 2e11;
 
@@ -67,8 +65,8 @@ const MCAP_MAX_USD = 2e11;
 const ODDS_CLIP = [1e-4, 1 - 1e-4];
 
 // ---------------------------------------------------------------------------------------------
-// Small numeric helpers. Every one of them has a defined answer for empty or degenerate input,
-// because the caller is a dashboard that must not render NaN.
+// Numeric helpers. Each has a defined answer for empty or degenerate input: the caller is a
+// dashboard that must not render NaN.
 // ---------------------------------------------------------------------------------------------
 
 /** A finite number, else the fallback. Guards against null, NaN and Infinity from the snapshot. */
@@ -105,7 +103,7 @@ function sd(values) {
   return Math.sqrt(sq / values.length);
 }
 
-/** Linear-interpolated quantile of a sorted copy. An empty list has no quantile, so it returns 0. */
+/** Linear-interpolated quantile; an empty list has no quantile, so it returns 0. */
 function quantile(values, q) {
   if (values.length === 0) return 0;
   const sorted = [...values].sort((a, b) => a - b);
@@ -119,7 +117,7 @@ function median(values) {
   return quantile(values, 0.5);
 }
 
-/** Days between a YYYY-MM-DD string and the reference day, or null when the string is unusable. */
+/** Days from a YYYY-MM-DD string to the reference day, or null when the date is unusable. */
 function ageDays(listedAt, referenceDay) {
   if (typeof listedAt !== 'string') return null;
   const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(listedAt);
@@ -144,7 +142,7 @@ export function mulberry32(seed) {
   };
 }
 
-/** Mann-Whitney AUC with mid-ranks for ties. With one class absent there is nothing to rank. */
+/** Mann-Whitney AUC with mid-ranks for ties; with one class absent nothing can be ranked. */
 function auc(ys, ps) {
   const n = ys.length;
   let positives = 0;
@@ -166,7 +164,7 @@ function auc(ys, ps) {
   return (rankSum - (positives * (positives + 1)) / 2) / (positives * negatives);
 }
 
-/** Mean squared error of a probability forecast: the Brier score, in probability^2 units. */
+/** Mean squared error of a probability forecast: the Brier score. */
 function brier(ys, ps) {
   if (ys.length === 0) return 0;
   let sum = 0;
@@ -177,7 +175,7 @@ function brier(ys, ps) {
   return sum / ys.length;
 }
 
-/** True when the protocol carries a token by the snapshot's own definition of "listed". */
+/** The snapshot's own definition of "listed": a cap or a CoinGecko id. */
 function hasToken(p) {
   return num(p.mcap_usd, 0) > 0 || (typeof p.gecko_id === 'string' && p.gecko_id.length > 0);
 }
@@ -192,9 +190,11 @@ function hasToken(p) {
  * key; fitLaunchOdds and predictOdds attach the universe-level parts. That split is what lets the
  * same lane() serve training, scoring and the dashboard.
  */
-export function lane(p) {
+export function lane(p, asOfMs) {
   const tvl = Math.max(num(p.tvl_usd, 0), 1);
-  const age = ageDays(p.listed_at, AS_OF_DAY);
+  // rows.map(lane) would pass the array index as asOfMs and date every protocol to 1970.
+  const reference = num(asOfMs, 0) > 1e12 ? num(asOfMs, AS_OF_MS) : AS_OF_MS;
+  const age = ageDays(p.listed_at, Math.floor(reference / DAY_MS));
   const growthRaw = num(p.change_7d, 0);
   return {
     slug: typeof p.slug === 'string' ? p.slug : '',
@@ -217,7 +217,7 @@ export function lane(p) {
 /** Universe statistics that turn lanes into full vectors. Fit-time statistics come from the training
  *  fold only; a fitted model carries them, so predictOdds never looks at the data again. */
 function contextOf(rows) {
-  const lanes = rows.map(lane);
+  const lanes = rows.map((p) => lane(p));
   const byCategory = new Map();
   const tokenCounts = new Map();
   const tvls = [];
@@ -272,7 +272,7 @@ function vectorFor(ctx, l) {
   ];
 }
 
-/** Column means and population sds; a zero-variance column divides by 1, not 0. */
+/** Column means and population sds; zero-variance columns divide by 1, not 0. */
 function standardiser(X) {
   const width = X[0].length;
   const mu = new Array(width).fill(0);
@@ -332,9 +332,8 @@ function predictZ(w, row) {
 // ---------------------------------------------------------------------------------------------
 
 /**
- * Fit P(token) for the whole universe. Returns cross-validated metrics rather than in-sample ones,
- * because an in-sample logistic fit on six features flatters itself by construction. `weights` is
- * the final all-data fit used by predictOdds.
+ * Fit P(token) for the universe. Returns cross-validated metrics: an in-sample logistic fit on six
+ * features flatters itself by construction. `weights` is the final all-data fit predictOdds uses.
  */
 export function fitLaunchOdds(train) {
   const rows = Array.isArray(train) ? train.filter((p) => p && typeof p === 'object') : [];
@@ -359,7 +358,7 @@ export function fitLaunchOdds(train) {
     };
   }
 
-  const lanes = rows.map(lane);
+  const lanes = rows.map((p) => lane(p));
   const ys = lanes.map((l) => l.listed);
   const baseRate = mean(ys);
 
@@ -423,7 +422,10 @@ export function predictOdds(model, p) {
     global_token_rate: num(model.global_token_rate, 0.2),
     unknown_age_days: num(model.unknown_age_days, DEFAULT_UNKNOWN_AGE_DAYS),
   };
-  const row = standardiseRow(vectorFor(ctx, l), model.mean || new Array(FEATURES.length).fill(0), model.sd || new Array(FEATURES.length).fill(1));
+  // A model may carry short mean/sd arrays; num() fills the gap instead of yielding NaN.
+  const mu = FEATURES.map((_, j) => num((model.mean || [])[j], 0));
+  const sigma = FEATURES.map((_, j) => num((model.sd || [])[j], 1) || 1);
+  const row = standardiseRow(vectorFor(ctx, l), mu, sigma);
   return clamp(predictZ(model.weights, row), 1e-6, 1 - 1e-6);
 }
 
@@ -533,7 +535,7 @@ export function fitSizeCurve(train, odds) {
   for (let iter = 0; iter < 40; iter += 1) {
     const resid = X.map((row, i) => y[i] - row.reduce((s, v, j) => s + v * beta[j], 0));
     const scale = Math.max(1.4826 * median(resid.map((r) => Math.abs(r))), HUBER_SCALE_FLOOR);
-    // Weight 1 inside the band, delta/|z| outside: one bounded influence per outlier.
+    // 1 inside the band, delta/|z| outside: one bounded influence per outlier.
     const next = resid.map((r) => (Math.abs(r) / scale <= HUBER_DELTA ? 1 : HUBER_DELTA / (Math.abs(r) / scale)));
     beta = weightedSolve(X, y, next);
   }
@@ -676,7 +678,7 @@ const FARM_ASSUMPTIONS = {
   watch_moic: 0.75,
 };
 
-/** Money with a thousand separator and no cents: a dashboard row, not a ledger. */
+/** Money, thousands separated, no cents: a dashboard row, not a ledger. */
 function usd(value) {
   const v = Math.round(num(value, 0));
   return `$${v.toLocaleString('en-US')}`;

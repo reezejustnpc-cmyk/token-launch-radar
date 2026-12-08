@@ -175,6 +175,16 @@ export interface RadarRow {
   breadth_multiplier: number;
   plan: FarmStep[];
   plan_summary: PlanSummary;
+  /** Filled by lib/signals.ts: the model's odds, the redrawn rank interval and the farm verdict. */
+  odds?: number;
+  rank_p10?: number;
+  rank_p50?: number;
+  rank_p90?: number;
+  verdict?: string;
+  verdict_why?: string;
+  moic?: number;
+  /** Odds of a listing at which the position repays its gas and carry; 99 means it never does. */
+  breakeven?: number;
 }
 
 /** A live-token protocol: it already trades, so the board shows the market's own value beside its TVL. */
@@ -208,6 +218,12 @@ export interface RadarData {
   live: LiveRow[];
   /** Protocols DefiLlama lists with a token but no market cap: the board cannot price them, and says so. */
   unpriced: UnpricedRow[];
+  /** The held-out numbers the page quotes, straight from the shipped model. */
+  model_eval?: {
+    cv_auc_mean: number; cv_auc_sd: number; brier: number; base_rate: number;
+    r2: number; rmse: number; r2_raw: number; folds: number; bootstrap: number;
+    size_n: number; positives: number; protocols: number;
+  } | null;
 }
 
 /** A protocol whose token is listed but has no market cap in the snapshot. */

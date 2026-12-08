@@ -136,6 +136,7 @@
     if (key === 'age') return isNum(r.age_days) ? r.age_days : -Infinity;
     if (key === 'multiple') return r.category_multiple;
     if (key === 'odds') return isNum(r.odds) ? r.odds : -Infinity;
+    if (key === 'breakeven') return isNum(r.breakeven) ? r.breakeven : 99;
     return r.implied_value_usd;
   }
 
@@ -183,9 +184,12 @@
     return '<span class="rrange">' + r.rank_p10 + '\u2013' + r.rank_p90 + '</span>';
   }
 
-  function verdictCell(r) {
-    if (!r.verdict) return '<span class="dim">' + DASH + '</span>';
-    return '<span class="verdict ' + esc(r.verdict) + '">' + esc(r.verdict) + '</span>';
+  // The multiple is the whole basis of the value column, so it gets a column of its own with the sample
+  // it was measured from: a 3x built on one protocol and a 3x built on forty are not the same claim.
+  function multipleCell(r) {
+    if (!isNum(r.category_multiple)) return '<span class="dim">' + DASH + '</span>';
+    return '<span class="mult">' + fmtMult(r.category_multiple) +
+      ' <span class="dim">n=' + r.category_sample + '</span></span>';
   }
 
   function renderTable() {
@@ -207,7 +211,7 @@
             '</span>' + band(r) + '</span></td>' +
           '<td class="num c-odds">' + oddsCell(r) + '</td>' +
           '<td class="num opt">' + rangeCell(r) + '</td>' +
-          '<td class="num c-verdict">' + verdictCell(r) + '</td>' +
+          '<td class="num c-verdict">' + multipleCell(r) + '</td>' +
         '</tr>';
     }
     tbody.innerHTML = html ||
@@ -303,7 +307,7 @@
         '</button></div>' +
       '<div class="dvalue"><div class="fig">' + fmtUsd(r.implied_value_usd) + '</div>' +
         '<div class="cap">value if it issued a token, at its category\u2019s learned multiple' +
-        (r.verdict ? ' \u00b7 verdict <b>' + esc(r.verdict) + '</b>' : '') + '</div></div>' +
+        '</div></div>' +
       '<div class="dband">' + lowHigh + '</div>' +
       kvs([
         ['Launch odds', EVAL ? fmtProb(r.odds) : DASH],
@@ -311,7 +315,6 @@
         ['Category multiple', fmtMult(r.category_multiple) + ' <span class="dim">n=' + r.category_sample + '</span>'],
         ['TVL today', fmtUsd(r.tvl_usd)]
       ]) +
-      (r.verdict_why ? '<div class="dsec"><h3>Why this verdict</h3><p class="hint">' + esc(r.verdict_why) + '</p></div>' : '') +
       '<div class="dsec"><h3>What it costs to farm</h3><ul class="plan">' + chips + '</ul></div>' +
       '<div class="dsec"><h3>How the value is built</h3>' +
         '<table class="cattable"><tbody>' +

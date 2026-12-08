@@ -116,7 +116,10 @@ const priced = protocols
 const counts = priced.reduce((acc, r) => ({ ...acc, [r.verdict.verdict]: (acc[r.verdict.verdict] ?? 0) + 1 }), {});
 console.log(`\n  farm verdicts ($25,000 capital, $60 gas, 90-day hold, 12% float, 4% airdrop)`);
 line('  verdict spread', `farm ${counts.farm ?? 0} / watch ${counts.watch ?? 0} / skip ${counts.skip ?? 0}`);
-for (const { p, odds, fdv, verdict } of [priced[0], priced[Math.floor(priced.length / 2)], priced[priced.length - 1]]) {
+// One row per verdict: the best farm, the best watch, and the worst row in the universe.
+const bestOf = (kind) => priced.find((r) => r.verdict.verdict === kind);
+const examples = [bestOf('farm') ?? priced[0], bestOf('watch') ?? priced[Math.floor(priced.length / 2)], priced[priced.length - 1]];
+for (const { p, odds, fdv, verdict } of examples) {
   console.log(`  ${p.name} (${p.category}) odds ${fmt(odds)}  tvl ${fmt(p.tvl_usd / 1e6, 1)}M  implied fdv ${fmt(fdv / 1e6, 1)}M`);
   console.log(`    ${verdict.verdict.toUpperCase()}  alloc ${fmt(verdict.expected_allocation_usd, 0)}  breakeven ${fmt(verdict.breakeven_value_usd, 0)}  moic ${fmt(verdict.moic, 2)}`);
   console.log(`    ${verdict.why}`);
