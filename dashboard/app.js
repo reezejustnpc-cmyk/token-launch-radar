@@ -1,7 +1,6 @@
-// Token Radar's dashboard. It reads window.RADAR, written beside dashboard/ by main.ts, and renders
-// the ranked board, the filters, a per-protocol sheet with the model's own arithmetic and the farm
-// plan, the already-trading set, the listed-but-unpriced set, and the method. No network: every byte
-// it shows is in data.js. The statistics live in model.js, which is shipped beside this file.
+// Token Radar's dashboard: reads window.RADAR from data.js, renders the board, the sheet with the
+// model's arithmetic, the trading and unpriced sets, and the method. No network. The statistics live
+// in model.js, shipped beside this file.
 (function () {
   'use strict';
 
@@ -57,7 +56,6 @@
     return Math.round(days) + ' days';
   }
   function fmtMult(n) { return isNum(n) ? n.toFixed(2) + 'x' : DASH; }
-  function fmtProb(n) { return isNum(n) ? Math.round(n * 100) + '%' : DASH; }
   function esc(s) {
     return String(s).replace(/[&<>"']/g, function (c) {
       return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
@@ -69,28 +67,25 @@
   /* ---------- head: the snapshot, and the evidence behind the model ---------- */
 
   el('asof').textContent = DATA.as_of;
-  el('evidence').innerHTML = EVAL
-    ? 'odds AUC <b>' + EVAL.cv_auc_mean.toFixed(2) + '</b> held out <span class="dim">&#183;</span> Brier <b>' +
-      EVAL.brier.toFixed(3) + '</b> vs ' + EVAL.base_rate.toFixed(3) + ' base <span class="dim">&#183;</span> size curve r&#178; <b>' +
-      EVAL.r2.toFixed(2) + '</b> <span class="dim">&#183;</span> ' + EVAL.bootstrap + ' bootstrap ranks'
-    : 'multiple learned from ' + DATA.global_sample + ' trading protocols <span class="dim">&#183;</span> band from category quartiles';
 
-  function kpi(label, fig, note) {
-    return '<div class="kpi"><div class="label">' + esc(label) + '</div><div class="fig">' + fig +
-      '</div><div class="note">' + note + '</div></div>';
-  }
-
+  var SEP = ' <span class="sep">&#183;</span> ';
   var top = DATA.rows.length ? DATA.rows[0] : null;
-  el('kpis').innerHTML =
-    kpi('Ranked pre-token', String(DATA.board_size),
-      '<b>' + DATA.early_size + '</b> more below the $' + Math.round(DATA.floor_usd / 1e6) + 'M floor') +
-    kpi('Median multiple', DATA.global_multiple.toFixed(2) + 'x',
-      'market cap per dollar of TVL, from <b>' + DATA.global_sample + '</b> priced protocols') +
-    kpi('Already trading', String(DATA.live_size),
-      'priced by the market, so never ranked; <b>' + DATA.global_sample + '</b> carry a usable multiple') +
-    kpi('Model on holdout', EVAL ? EVAL.cv_auc_mean.toFixed(2) + ' AUC' : 'quartiles',
-      EVAL ? 'odds of a listing, <b>' + EVAL.folds + '</b> folds; size curve r&#178; ' + EVAL.r2.toFixed(2)
-           : 'value band from each category\u2019s own quartiles');
+  el('snapshot').innerHTML =
+    '<b>' + DATA.board_size + '</b> ranked of ' + ((EVAL && EVAL.protocols) || DATA.board_size + DATA.early_size) +
+    ' protocols' + SEP + '<b>' + DATA.early_size + '</b> below the $' + Math.round(DATA.floor_usd / 1e6) + 'M floor' + SEP +
+    'median multiple <b>' + DATA.global_multiple.toFixed(2) + 'x</b> from ' + DATA.global_sample + ' priced' + SEP +
+    '<b>' + DATA.live_size + '</b> already trading' +
+    (EVAL ? SEP + 'odds model AUC <b>' + EVAL.cv_auc_mean.toFixed(2) + '</b> across ' + EVAL.folds + ' folds, Brier <b>' +
+      EVAL.brier.toFixed(3) + '</b> against a ' + EVAL.base_rate.toFixed(3) + ' base rate, size curve r&#178; <b>' +
+      EVAL.r2.toFixed(2) + '</b>, ' + EVAL.bootstrap + ' bootstrap ranks' : '');
+
+  // The measured masthead height is the offset the sticky head and the sheet stick to.
+  var bar = document.querySelector('.bar');
+  function setHead() {
+    document.documentElement.style.setProperty('--head', Math.round(bar.getBoundingClientRect().height) + 'px');
+  }
+  setHead();
+  window.addEventListener('resize', setHead);
 
   /* ---------- filters ---------- */
 
@@ -173,9 +168,8 @@
       '<span class="mark" style="left:' + Math.max(0, Math.min(99, mark)).toFixed(1) + '%"></span></span>';
   }
 
-  // Odds are a probability, so they are set as one: a fixed-width figure with the same right edge as
-  // every other column, and no bar. A gauge would encode the same number twice and turn a screener into
-  // a dashboard of progress bars.
+  // A probability is a figure with the same right edge as every other column; a gauge would encode
+  // the same number twice.
   function fmtOdds(n) {
     if (!isNum(n)) return DASH;
     if (n > 0 && n < 0.01) return '<1%';
@@ -191,8 +185,8 @@
     return '<span class="rrange">' + r.rank_p10 + '\u2013' + r.rank_p90 + '</span>';
   }
 
-  // The multiple is the whole basis of the value column, so it gets a column of its own with the sample
-  // it was measured from: a 3x built on one protocol and a 3x built on forty are not the same claim.
+  // The multiple gets its own column with the sample behind it: 3x from one protocol and 3x from
+  // forty are different claims.
   function multipleCell(r) {
     if (!isNum(r.category_multiple)) return '<span class="dim">' + DASH + '</span>';
     return '<span class="mult">' + fmtMult(r.category_multiple) +

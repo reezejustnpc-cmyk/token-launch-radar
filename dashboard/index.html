@@ -3,7 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="color-scheme" content="dark">
+<meta name="color-scheme" content="light">
+<meta name="theme-color" content="#ffffff">
 <title>Token Radar — pre-token protocol values</title>
 <meta name="description" content="Pre-token DeFi protocols ranked by a value fitted to the snapshot's own listings, with the launch odds the model gives each one and the plan to farm it.">
 <link rel="stylesheet" href="app.css">
@@ -12,6 +13,7 @@
 <a class="skip" href="#board">Skip to the board</a>
 
 <header class="bar">
+  <div class="bar__top">
   <div class="brand">
     <svg class="logo" viewBox="0 0 16 16" aria-hidden="true" focusable="false">
       <circle cx="8" cy="8" r="6.2" fill="none" stroke="currentColor" stroke-width="1.2"></circle>
@@ -20,7 +22,6 @@
     <span class="wordmark">Token Radar</span>
     <span class="asof" id="asof">reading the snapshot</span>
   </div>
-  <p class="evidence" id="evidence"></p>
   <nav class="tabs" role="tablist" aria-label="Views">
     <button class="tab is-on" role="tab" id="tab-pre-token" aria-selected="true" aria-controls="view-pre-token" data-tab="pre-token">Radar</button>
     <button class="tab" role="tab" id="tab-live" aria-selected="false" aria-controls="view-live" tabindex="-1" data-tab="live">Trading</button>
@@ -32,11 +33,11 @@
     <label class="sr" for="q">Filter by name, slug, category or chain</label>
     <input id="q" type="search" placeholder="Filter protocols" autocomplete="off" spellcheck="false">
   </div>
+  </div>
+  <p class="snapshot" id="snapshot"></p>
 </header>
 
 <main id="board" tabindex="-1">
-  <section class="kpis" id="kpis" aria-label="The snapshot at a glance"></section>
-
   <section class="view" id="view-pre-token" role="tabpanel" aria-labelledby="tab-pre-token">
     <div class="toolbar">
       <label class="field">
@@ -58,7 +59,7 @@
           <option value="multiple">Category multiple</option>
         </select>
       </label>
-      <button class="dir" id="dir" type="button" aria-label="Sorted descending, activate for ascending" title="Sort direction">
+      <button class="dir" id="dir" type="button" aria-label="Sorted descending, activate for ascending">
         <svg class="ico" viewBox="0 0 12 12" aria-hidden="true" focusable="false"><path d="M3 4.6L6 7.6l3-3" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round"></path></svg>
       </button>
       <label class="check"><input type="checkbox" id="f-watch"> <span>Watchlist</span></label>
@@ -72,18 +73,17 @@
             <tr>
               <th class="num c-rank" scope="col">#</th>
               <th class="c-name" scope="col">Protocol</th>
-              <th class="num" scope="col" data-sort="tvl" title="Total value locked, from the snapshot">TVL</th>
-              <th class="num" scope="col" data-sort="growth" title="TVL change over seven days">TVL 7d</th>
-              <th class="num" scope="col" data-sort="age" title="Days since the protocol was listed, with no token">Age</th>
-              <th class="num" scope="col" data-sort="value" title="Value if it issued a token, at its category's multiple">Value</th>
-              <th class="num" scope="col" data-sort="odds" title="Probability the model gives this protocol of listing a token">Odds</th>
-              <th class="num" scope="col" title="Rank interval from bootstrap resampling of the category multiples">Rank range</th>
-              <th class="num" scope="col" data-sort="multiple" title="What the category's trading protocols are worth per dollar of TVL, and how many were measured">Multiple</th>
+              <th class="num" scope="col" data-sort="tvl">TVL</th>
+              <th class="num" scope="col" data-sort="growth">TVL 7d</th>
+              <th class="num" scope="col" data-sort="age">Age</th>
+              <th class="num" scope="col" data-sort="value">Value</th>
+              <th class="num" scope="col" data-sort="odds">Odds</th>
+              <th class="num" scope="col">Rank range</th>
+              <th class="num" scope="col" data-sort="multiple">Multiple</th>
             </tr>
           </thead>
           <tbody id="rows"></tbody>
         </table>
-        <p class="tablefoot" id="tablefoot"></p>
       </div>
 
       <aside class="sheet" id="detail" aria-live="polite"></aside>
@@ -100,7 +100,7 @@
             <th class="c-name" scope="col">Protocol</th>
             <th class="num" scope="col">Market cap</th>
             <th class="num" scope="col">TVL</th>
-            <th class="num" scope="col" title="Market cap divided by TVL: the multiple the market pays today">mcap / TVL</th>
+            <th class="num" scope="col">mcap / TVL</th>
             <th class="num" scope="col">TVL 7d</th>
           </tr>
         </thead>
