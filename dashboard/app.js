@@ -173,10 +173,17 @@
       '<span class="mark" style="left:' + Math.max(0, Math.min(99, mark)).toFixed(1) + '%"></span></span>';
   }
 
+  // Odds are a probability, so they are set as one: a fixed-width figure with the same right edge as
+  // every other column, and no bar. A gauge would encode the same number twice and turn a screener into
+  // a dashboard of progress bars.
+  function fmtOdds(n) {
+    if (!isNum(n)) return DASH;
+    if (n > 0 && n < 0.01) return '<1%';
+    return (n * 100).toFixed(1) + '%';
+  }
   function oddsCell(r) {
     if (!isNum(r.odds)) return '<span class="dim">' + DASH + '</span>';
-    return '<span class="odds"><span class="bar"><i style="width:' + Math.round(r.odds * 100) + '%"></i></span>' +
-      fmtProb(r.odds) + '</span>';
+    return fmtOdds(r.odds);
   }
 
   function rangeCell(r) {
@@ -310,7 +317,7 @@
         '</div></div>' +
       '<div class="dband">' + lowHigh + '</div>' +
       kvs([
-        ['Launch odds', EVAL ? fmtProb(r.odds) : DASH],
+        ['Launch odds', EVAL ? fmtOdds(r.odds) + (isNum(r.odds) && r.odds > 0.005 ? ' <span class="dim">1 in ' + Math.round(1 / r.odds) + '</span>' : '') : DASH],
         ['Rank interval', isNum(r.rank_p10) && isNum(r.rank_p90) ? r.rank_p10 + '\u2013' + r.rank_p90 : DASH],
         ['Category multiple', fmtMult(r.category_multiple) + ' <span class="dim">n=' + r.category_sample + '</span>'],
         ['TVL today', fmtUsd(r.tvl_usd)]

@@ -296,22 +296,12 @@ table.board { width: 100%; border-collapse: collapse; font-variant-numeric: tabu
 .band .mark { position: absolute; top: -2px; bottom: -2px; width: 2px; background: var(--signal); }
 .bandnote { font: 10px/1 var(--sans); color: var(--ink-3); }
 
-.odds { display: inline-flex; align-items: center; gap: 6px; }
-.odds .bar { width: 34px; height: 3px; background: var(--line-2); position: relative; }
-.odds .bar i { position: absolute; left: 0; top: 0; bottom: 0; background: var(--ink-2); }
-
-.verdict {
-  display: inline-block;
-  padding: 2px 0;
-  font: 500 10.5px/1 var(--sans);
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-}
-.verdict.farm { color: var(--up); }
-.verdict.watch { color: var(--ink-2); }
-.verdict.skip { color: var(--signal); }
-
-.rrange { font-size: 11.5px; color: var(--ink-2); }
+/* Probabilities are set as figures, not as gauges: a bar would encode the same number twice and pull
+   the eye to decoration in a column whose job is comparison. */
+.board .c-odds { font-variant-numeric: tabular-nums lining-nums; letter-spacing: 0.01em; }
+.rrange { font-size: 11.5px; color: var(--ink-2); font-variant-numeric: tabular-nums; }
+.mult { white-space: nowrap; }
+.mult .dim { font-size: 10px; }
 
 .tablefoot {
   margin: 0;
