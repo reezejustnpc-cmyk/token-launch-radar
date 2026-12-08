@@ -1,13 +1,13 @@
 :root {
---field:#ffffff;
---band:#f6f7f8;
+--field:#fbfaf6;
+--band:#f1eee4;
 --band-2: #edf1f7;
---rule:#eaedf0;
---rule-2: #d6dbe1;
+--rule:#e6e1d4;
+--rule-2: #d3ccba;
 --ink:#13171b;
 --ink-2: #57626d;
 --ink-3: #666c73;
---accent:#1c45a8;
+--accent:#a3311a;
 --up:#157347;
 --down:#a82727;
 --row:31px;
