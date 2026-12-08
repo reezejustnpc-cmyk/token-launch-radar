@@ -379,6 +379,25 @@
         esc(r.category || 'Uncategorised') + '</span></td>' + cells(r) + '</tr>';
     }).join('');
   }
+  // One line for the whole board: implied value against rank on a log scale, with the cut the game
+  // screens at (place 40) drawn where it falls. Sorted by rank, so the x axis is the ranking itself.
+  function renderPlot() {
+    var rows = DATA.rows, n = rows.length;
+    if (!n) return;
+    var W = 1000, H = 128, pad = 8;
+    var vals = rows.map(function (r) { return Math.max(r.implied_value_usd, 1); });
+    var lo = Math.log10(Math.min.apply(null, vals)), hi = Math.log10(Math.max.apply(null, vals));
+    var y = function (v) { return (pad + (H - pad * 2) * (1 - (Math.log10(v) - lo) / ((hi - lo) || 1))).toFixed(1); };
+    var x = function (i) { return (W * i / Math.max(n - 1, 1)).toFixed(1); };
+    var d = vals.map(function (v, i) { return (i ? 'L' : 'M') + x(i) + ' ' + y(v); }).join('');
+    var cut = x(Math.min(39, n - 1));
+    el('plot').innerHTML =
+      '<svg viewBox="0 0 ' + W + ' ' + H + '" preserveAspectRatio="none" role="img" ' +
+      'aria-label="Implied value by rank on a log scale, with the place 40 cut marked">' +
+      '<path class="pl-area" d="' + d + 'L' + W + ' ' + H + 'L0 ' + H + 'Z"/><path class="pl-line" d="' + d + '"/><line class="pl-cut" x1="' + cut + '" x2="' + cut + '" y1="0" y2="' + H + '"/>' +
+      '</svg><figcaption id="plot-cap">Implied value by rank, log scale \u00b7 the dashed line is place 40, ' +
+      'where the game stops paying \u00b7 highest ' + fmtUsd(vals[0]) + ', median ' + fmtUsd(vals[Math.floor(n / 2)]) + '</figcaption>';
+  }
   function renderLive() {
     el('live-lead').innerHTML = 'These <b>' + DATA.live_size + '</b> protocols already trade, so the board never ranks them: ' +
       'the market has priced them. Their market cap over TVL is what the model learns from and then applies to the ' +
@@ -553,6 +572,7 @@
   if (qp.get('sort')) { state.sort = qp.get('sort'); sortSel.value = state.sort; }
   syncDir();
   renderTable();
+  renderPlot();
   renderLive();
   renderUnpriced();
   renderMethod();

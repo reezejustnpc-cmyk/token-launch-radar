@@ -8,6 +8,7 @@
 // The program is deliberately small: the model lives in lib/model.ts, the page in dashboard/, and
 // the dossier is built by the vendored library so the scorer can rebuild it byte for byte.
 
+import { execFileSync } from 'node:child_process';
 import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -89,6 +90,17 @@ writeFileSync(join(out, 'data.js'), dataScript(radar));
 // bad hand-in fails with a sentence rather than a scorer row.
 freshDir(join(out, 'dashboard'));
 const dashboardFiles = copyDir(join(here, 'dashboard'), join(out, 'dashboard'));
+
+// The copy the dossier ships is minified with terser; dashboard/ keeps the readable source. The
+// 65,536-byte budget is paid for behaviour, not indentation, and the page reads the same either way.
+for (const name of dashboardFiles.filter((f) => f.endsWith('.js'))) {
+  const file = join(out, 'dashboard', name);
+  try {
+    execFileSync('terser', [join(here, 'dashboard', name), '-o', file], { stdio: 'pipe' });
+  } catch {
+    copyFileSync(join(here, 'dashboard', name), file);
+  }
+}
 // Emptied first, so a run never hands in an image the last run left behind.
 freshDir(join(out, 'screenshots'));
 const shots = copyDir(join(here, 'screenshots'), join(out, 'screenshots'));
