@@ -587,7 +587,11 @@ export function farmSteps(p: SnapshotProtocol, age: number | null, low: number, 
       time: '5 minutes',
     },
     {
-      text: `Set the exit before you deposit: the model's band values this protocol at ${usdWords(low)} to ${usdWords(high)}, so plan to sell a third of any allocation at ${usdWords(low / 3)} of fully diluted value and keep the rest for ${hold} days past the claim.`,
+      text: `Set the exit before you deposit: ` +
+        (low === high
+          ? `the model has one reading for this protocol, ${usdWords(low)}`
+          : `the model's band runs from ${usdWords(low)} to ${usdWords(high)}`) +
+        `, so plan to sell a third of any allocation at ${usdWords(low / 3)} of fully diluted value and keep the rest for ${hold} days past the claim.`,
       cost: 'no cost to decide it now, and it is the only step that decides whether the farm pays',
       time: '10 minutes once, then it runs itself',
     },

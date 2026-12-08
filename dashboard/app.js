@@ -1,6 +1,5 @@
-// Token Radar's dashboard: reads window.RADAR from data.js, renders the board, the sheet with the
-// model's arithmetic, the trading and unpriced sets, and the method. No network. The statistics live
-// in model.js, shipped beside this file.
+// Reads window.RADAR from data.js and renders the board, the sheet, the two plain lists and the method.
+// No network; the statistics live in model.js, shipped beside this file.
 (function () {
   'use strict';
   var DATA = window.RADAR;
@@ -66,7 +65,7 @@
     (EVAL ? SEP + 'odds model AUC <b>' + EVAL.cv_auc_mean.toFixed(2) + '</b> across ' + EVAL.folds + ' folds, Brier <b>' +
       EVAL.brier.toFixed(3) + '</b> against a ' + EVAL.base_rate.toFixed(3) + ' base rate, size curve r&#178; <b>' +
       EVAL.r2.toFixed(2) + '</b>, ' + EVAL.bootstrap + ' bootstrap ranks' : '');
-  // The measured masthead height is the offset the sticky head and the sheet stick to.
+  // The measured masthead height is what the head and the sheet stick to.
   var bar = document.querySelector('.bar');
   function setHead() {
     document.documentElement.style.setProperty('--head', Math.round(bar.getBoundingClientRect().height) + 'px');
@@ -110,7 +109,6 @@
     if (key === 'age') return isNum(r.age_days) ? r.age_days : -Infinity;
     if (key === 'multiple') return r.category_multiple;
     if (key === 'odds') return isNum(r.odds) ? r.odds : -Infinity;
-    if (key === 'breakeven') return isNum(r.breakeven) ? r.breakeven : 99;
     return r.implied_value_usd;
   }
   function visible() {
@@ -130,7 +128,7 @@
     scaleMax = Math.max(scaleMax, r.implied_value_usd, r.value_high_usd);
   });
   function band(r) {
-    // One scale for the whole board, so a band 200px wide means the same thing in every row.
+    // One scale for the board: a band means the same thing in every row.
     var lo = Math.min(r.value_low_usd, r.implied_value_usd);
     var hi = Math.max(r.value_high_usd, r.implied_value_usd);
     var left = (lo / scaleMax) * 100;
@@ -143,8 +141,7 @@
       '<span class="span" style="left:' + left.toFixed(1) + '%;width:' + w.toFixed(1) + '%"></span>' +
       '<span class="mark" style="left:' + Math.max(0, Math.min(99, mark)).toFixed(1) + '%"></span></span>';
   }
-  // A probability is a figure with the same right edge as every other column; a gauge would encode
-  // the same number twice.
+  // A probability is a figure on the same right edge; a gauge would double it.
   function fmtOdds(n) {
     if (!isNum(n)) return DASH;
     if (n > 0 && n < 0.01) return '<1%';
@@ -158,8 +155,7 @@
     if (!isNum(r.rank_p10) || !isNum(r.rank_p90)) return '<span class="dim">' + DASH + '</span>';
     return '<span class="rrange">' + r.rank_p10 + '\u2013' + r.rank_p90 + '</span>';
   }
-  // The multiple gets its own column with the sample behind it: 3x from one protocol and 3x from
-  // forty are different claims.
+  // The sample rides with the multiple: 3x from one protocol is not 3x from forty.
   function multipleCell(r) {
     if (!isNum(r.category_multiple)) return '<span class="dim">' + DASH + '</span>';
     return '<span class="mult">' + fmtMult(r.category_multiple) +
@@ -188,8 +184,8 @@
         '</tr>';
     }
     tbody.innerHTML = html ||
-      '<tr><td colspan="9" class="empty-rows">Nothing matches these filters. Clear the search or the category to see all ' +
-        DATA.board_size + ' ranked protocols.</td></tr>';
+      '<tr><td colspan="9" class="empty-rows"><b>Nothing matches these filters.</b>Clear the search or the ' +
+        'category to see all ' + DATA.board_size + ' ranked protocols.</td></tr>';
     countEl.textContent = rows.length + ' of ' + DATA.board_size + ' ranked';
     document.querySelectorAll('#table thead th[data-sort]').forEach(function (th) {
       var on = th.getAttribute('data-sort') === state.sort;
@@ -198,11 +194,11 @@
       if (on) th.setAttribute('aria-sort', state.desc ? 'descending' : 'ascending');
       else th.removeAttribute('aria-sort');
     });
-    // A filter can remove the selected row; the sheet must never outlive its row.
+    // A filter can remove the row on screen; the sheet follows the first row left.
     var still = rows.some(function (r) { return r.slug === state.sel; });
     if (!still) {
-      state.sel = null;
-      renderDetail(null);
+      state.sel = rows.length ? rows[0].slug : null;
+      renderDetail(state.sel);
     }
   }
   function bySlug(slug) {
@@ -216,8 +212,7 @@
     }
     return html + '</div>';
   }
-  // What the market already pays for the closest thing: the three traded protocols nearest in TVL in
-  // the same category, and where this row's read multiple sits among the category's realised ones.
+    // The nearest traded protocols, so the multiple can be checked against the market.
   function peersBlock(r) {
     var list = r.peers || [];
     if (!list.length) return '<p class="hint">Nothing in this category trades yet, so there is no comparable.</p>';
@@ -234,8 +229,8 @@
   function renderDetail(slug) {
     var r = slug ? bySlug(slug) : null;
     if (!r) {
-      detail.innerHTML = '<p class="hint">Choose a protocol from the board. Its value, the odds the model gives it, ' +
-        'and the plan to farm it appear here.</p>';
+      detail.innerHTML = '<p class="hint"><b>No protocol open.</b>Its value, the odds the model gives it and the plan ' +
+        'to farm it appear here as soon as a row is back on the board.</p>';
       document.body.classList.remove('has-sheet');
       detail.classList.remove('is-open');
       return;
@@ -255,7 +250,7 @@
     (r.plan || []).forEach(function (s, i) {
       var text = typeof s === 'string' ? s : s.text;
       var meta = typeof s === 'string' ? '' : [s.cost, s.time].filter(Boolean).join(' \u00b7 ');
-      steps += '<li>' + esc(text) + (meta ? ' <span class="dim">(' + esc(meta) + ')</span>' : '') + '</li>';
+      steps += '<li>' + esc(text) + (meta ? '<span class="meta">' + esc(meta) + '</span>' : '') + '</li>';
     });
     var thin = isNum(r.category_sample) && r.category_sample < 4;
     var lowHigh = thin
@@ -280,9 +275,9 @@
         '<button class="dclose" type="button" aria-label="Close the protocol sheet">' +
           '<svg viewBox="0 0 12 12" width="12" height="12" aria-hidden="true"><path d="M2.6 2.6l6.8 6.8M9.4 2.6l-6.8 6.8" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg>' +
         '</button></div>' +
-      '<div class="dvalue"><div class="fig">' + fmtUsd(r.implied_value_usd) + '</div>' +
-        '<div class="cap">value if it issued a token, at its category\u2019s learned multiple' +
-        '</div></div>' +
+      '<div class="dvalue"><div class="lab">Implied value</div>' +
+        '<div class="fig">' + fmtUsd(r.implied_value_usd) + '</div>' +
+        '<div class="cap">if it issued a token, at its category\u2019s learned multiple</div></div>' +
       '<div class="dband">' + lowHigh + '</div>' +
       kvs([
         ['Launch odds', EVAL ? fmtOdds(r.odds) + (isNum(r.odds) && r.odds > 0.005 ? ' <span class="dim">1 in ' + Math.round(1 / r.odds) + '</span>' : '') : DASH],
@@ -301,10 +296,7 @@
           '<tr><td>Maturity, ' + fmtAgeLong(r.age_days) + '</td><td class="n">' + fmtMult(r.maturity_multiplier) + '</td></tr>' +
           '<tr><td>Breadth, ' + r.chains.length + ' chains</td><td class="n">' + fmtMult(r.breadth_multiplier) + '</td></tr>' +
         '</tbody></table></div>' +
-    document.querySelectorAll('#rows tr').forEach(function (tr) {
-      tr.classList.toggle('is-sel', tr.getAttribute('data-slug') === slug);
-      tr.setAttribute('tabindex', tr.getAttribute('data-slug') === slug ? '0' : '-1');
-    });
+    markRows(slug);
     var close = detail.querySelector('.dclose');
     if (close) close.addEventListener('click', function () { closeSheet(); });
   }
@@ -320,14 +312,17 @@
     var sel = document.querySelector('#rows tr.is-sel');
     if (sel) sel.focus();
   }
-  function select(slug, moveFocus) {
-    state.sel = slug;
-    renderDetail(slug);
+  function markRows(slug) {
     document.querySelectorAll('#rows tr').forEach(function (tr) {
       var on = tr.getAttribute('data-slug') === slug;
       tr.classList.toggle('is-sel', on);
       tr.setAttribute('tabindex', on ? '0' : '-1');
     });
+  }
+  function select(slug, moveFocus) {
+    state.sel = slug;
+    renderDetail(slug);
+    markRows(slug);
     openSheet();
     if (moveFocus) {
       var h = detail.querySelector('.dhead h2');
@@ -335,44 +330,37 @@
     }
     if (history.replaceState) history.replaceState(null, '', '#/p/' + encodeURIComponent(slug));
   }
+  // One row shape for the two plain lists: rank, name, category, then whatever cells the list needs.
+  function num(text, change, extra) {
+    var cls = 'num' + (extra ? ' ' + extra : '') + (change == null ? '' : ' ' + signClass(change));
+    return '<td class="' + cls + '">' + text + '</td>';
+  }
+  function plainRows(list, cells) {
+    return list.map(function (r, i) {
+      return '<tr><td class="c-rank">' + (i + 1) + '</td>' +
+        '<td class="c-name"><span class="pname">' + esc(r.name) + '</span><span class="pmeta">' +
+        esc(r.category || 'Uncategorised') + '</span></td>' + cells(r) + '</tr>';
+    }).join('');
+  }
   function renderLive() {
     el('live-lead').innerHTML = 'These <b>' + DATA.live_size + '</b> protocols already trade, so the board never ranks them: ' +
       'the market has priced them. Their market cap over TVL is what the model learns from and then applies to the ' +
       DATA.board_size + ' protocols that have no token yet.';
-    var html = '';
-    DATA.live.forEach(function (r, i) {
-      html +=
-        '<tr><td class="c-rank">' + (i + 1) + '</td>' +
-        '<td class="c-name"><span class="pname">' + esc(r.name) + '</span>' +
-          '<span class="pmeta">' + esc(r.category || 'Uncategorised') + '</span></td>' +
-        '<td class="num">' + fmtUsd(r.mcap_usd) + '</td>' +
-        '<td class="num">' + fmtUsd(r.tvl_usd) + '</td>' +
-        '<td class="num">' + fmtMult(r.multiple) + '</td>' +
-        '<td class="num ' + signClass(r.change_7d) + '">' + fmtPct(r.change_7d) + '</td></tr>';
+    el('live-rows').innerHTML = plainRows(DATA.live, function (r) {
+      return num(fmtUsd(r.mcap_usd)) + num(fmtUsd(r.tvl_usd)) + num(fmtMult(r.multiple)) + num(fmtPct(r.change_7d), r.change_7d);
     });
-    el('live-rows').innerHTML = html;
   }
   function renderUnpriced() {
     var rows = DATA.unpriced || [];
     el('unpriced-lead').innerHTML = 'These <b>' + rows.length + '</b> protocols carry a token id but no market cap in this ' +
       'snapshot, so the board neither ranks them as pre-token nor learns a multiple from them. They are listed, and ' +
       'the snapshot cannot price them \u2014 naming them is the honest answer.';
-    var html = '';
-    rows.forEach(function (r, i) {
-      html +=
-        '<tr><td class="c-rank">' + (i + 1) + '</td>' +
-        '<td class="c-name"><span class="pname">' + esc(r.name) + '</span>' +
-          '<span class="pmeta">' + esc(r.category || 'Uncategorised') + '</span></td>' +
-        '<td class="num">' + fmtUsd(r.tvl_usd) + '</td>' +
-        '<td class="num dim">' + esc(r.symbol || DASH) + '</td>' +
-        '<td class="num dim">' + esc(r.listed_at || DASH) + '</td>' +
-        '<td class="num ' + signClass(r.change_7d) + '">' + fmtPct(r.change_7d) + '</td></tr>';
+    el('unpriced-rows').innerHTML = plainRows(rows, function (r) {
+      return num(fmtUsd(r.tvl_usd)) + num(esc(r.symbol || DASH), null, 'dim') +
+        num(esc(r.listed_at || DASH), null, 'dim') + num(fmtPct(r.change_7d), r.change_7d);
     });
-    el('unpriced-rows').innerHTML = html;
   }
-  // Each category's own spread, on one log scale shared by the table: box from the 25th to the 75th
-  // percentile of realised multiples, tick at the median. A category whose box is wide is a category
-  // whose single multiple tells you little, and the table says so without a sentence.
+    // Each category's spread on one log scale: box 25th to 75th, tick at the median.
   var LOGLO = Math.log(0.01), LOGHI = Math.log(4);
   function at(v) { return Math.max(0, Math.min(100, ((Math.log(Math.max(v, 0.01)) - LOGLO) / (LOGHI - LOGLO)) * 100)); }
   function strip(c) {
@@ -400,7 +388,7 @@
       'the protocol issued a token, multiplies it by the probability the model gives the protocol of listing one, and ' +
       'ranks what is left.</p>' +
       '<p>It is a claim about price per dollar of TVL and about odds, not a promise of a launch date.</p>' +
-      printables(figs) +
+      figs +
       '<h3>Value: a size curve, not a category average</h3>' +
       '<p>The ' + DATA.global_sample + ' protocols in the snapshot that trade carry both a market cap and a TVL, so each ' +
       'one gives a realised multiple. A robust fit of log market cap on log TVL, log age and the launch odds replaces ' +
@@ -424,7 +412,6 @@
       'products are excluded because their token already exists under another name. Protocols that report a token id but ' +
       'no market cap are listed on their own tab instead of being silently dropped.</p>';
   }
-  function printables(s) { return s; }
   var TABS = ['pre-token', 'live', 'unpriced', 'method'];
   function setTab(tab) {
     state.tab = tab;
@@ -506,7 +493,7 @@
   document.addEventListener('keydown', function (e) {
     if (e.key === 'Escape' && detail.classList.contains('is-open')) closeSheet();
   });
-  // Deep links: #/p/<slug> opens a protocol. The hash is written when a row is chosen.
+  // #/p/<slug> opens a protocol; the hash is written when a row is chosen.
   function fromHash() {
     var h = location.hash.replace(/^#\/?/, '');
     if (h.indexOf('p/') === 0) { state.sel = decodeURIComponent(h.slice(2)); return true; }
@@ -524,8 +511,11 @@
   renderLive();
   renderUnpriced();
   renderMethod();
-  if (linked) { renderDetail(state.sel); } else if (DATA.rows[0]) { select(DATA.rows[0].slug, false); }
-  // Exposed for the screenshots and for anyone driving the page from a console.
+  if (linked) { renderDetail(state.sel); } else {
+    var vis = visible();
+    if (vis.length) select(vis[0].slug, false);
+  }
+  // Exposed for the screenshots and for driving the page from a console.
   window.__radar = {
     select: function (slug) { select(slug, false); },
     filter: function (text) { state.q = text; qBox.value = text; renderTable(); },
