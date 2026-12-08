@@ -21,7 +21,7 @@
     if (!isNum(n)) return DASH;
     var a = Math.abs(n);
     if (a >= 1e12) return '$' + (n / 1e12).toFixed(2) + 'T';
-    if (a >= 1e9) return '$' + (n / 1e9).toFixed(2) + 'B';
+    if (a >= 999950000) return '$' + (n / 1e9).toFixed(2) + 'B';
     if (a >= 1e6) return '$' + (n / 1e6).toFixed(1) + 'M';
     if (a >= 1e3) return '$' + Math.round(n / 1e3) + 'K';
     return '$' + Math.round(n);
@@ -141,7 +141,7 @@
   function fmtOdds(n) {
     if (!isNum(n)) return DASH;
     if (n > 0 && n < 0.01) return '<1%';
-    return (n * 100).toFixed(1) + '%';
+    return (n >= 1 ? 100 : Math.min(99.9, n * 100)).toFixed(1) + '%';
   }
   function oddsCell(r) {
     if (!isNum(r.odds)) return '<span class="dim">' + DASH + '</span>';
@@ -181,7 +181,7 @@
     }
     tbody.innerHTML = html ||
       '<tr><td colspan="9" class="empty-rows"><b>Nothing matches these filters.</b>Clear the search or the ' +
-        'category to see all ' + DATA.board_size + ' ranked protocols.</td></tr>';
+        'category filter.</td></tr>';
     countEl.textContent = rows.length + ' of ' + DATA.board_size + ' ranked';
     document.querySelectorAll('#table thead th[data-sort]').forEach(function (th) {
       var on = th.getAttribute('data-sort') === state.sort;
@@ -311,7 +311,7 @@
         '<div class="cap">if it issued a token, at ' + (r.category_sample ? 'its category\u2019s learned multiple' : 'the snapshot median multiple') + '</div></div>' +
       '<div class="dband">' + lowHigh + '</div>' +
       kvs([
-        ['Launch odds', EVAL ? fmtOdds(r.odds) + (isNum(r.odds) && r.odds > 0.005 ? ' <span class="dim">1 in ' + Math.round(1 / r.odds) + '</span>' : '') : DASH],
+        ['Launch odds', EVAL ? fmtOdds(r.odds) + (isNum(r.odds) && r.odds > 0.005 && r.odds <= 0.5 ? ' <span class="dim">1 in ' + Math.round(1 / r.odds) + '</span>' : '') : DASH],
         ['Rank interval', isNum(r.rank_p10) && isNum(r.rank_p90) ? r.rank_p10 + '\u2013' + r.rank_p90 : DASH],
         ['Category multiple', fmtMult(r.category_multiple) + ' <span class="dim">n=' + r.category_sample + '</span>'],
         ['TVL today', fmtUsd(r.tvl_usd)]
@@ -320,7 +320,7 @@
       '<div class="dsec"><h3>Net after gas, by position and exit</h3>' + sensitivity(r, ps) + '</div>' +
       '<div class="dsec"><h3>What it costs to farm</h3><ul class="plan">' + chips + '</ul>' +
         '<p class="note"><b>' + esc(r.verdict) + '</b> \u00b7 ' + esc(r.verdict_why) + '</p>' +
-        (isNum(r.min_ticket_usd) ? '<p class="note">At ' + (r.odds * 100).toFixed(1) + '% odds, a ticket of about ' +
+        (isNum(r.min_ticket_usd) ? '<p class="note">At ' + fmtOdds(r.odds) + ' odds, a ticket of about ' +
         fmtUsd(r.min_ticket_usd) + ' repays the gas, before the cost of locked capital.</p>' : '') + '</div>' +
       '<div class="dsec"><h3>Steps</h3><ol class="steps">' + steps + '</ol></div>' +
       '<div class="dsec"><h3>Comparables</h3>' + peersBlock(r) + '</div>';
