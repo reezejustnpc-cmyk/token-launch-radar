@@ -138,8 +138,11 @@ export interface BoardRow {
 }
 
 /** The plan's numbers, so a reader can size the position without adding anything up. */
+export const FARM = { float_pct: 0.12, airdrop_share: 0.35 };
 export interface PlanSummary {
   capital_usd: number;
+  /** What the position claims if the token lists: its pool share of the airdrop slice. */
+  allocation_usd: number;
   gas_usd: number;
   hold_days: number;
   weekly_minutes: number;
@@ -538,6 +541,7 @@ export function planSummary(p: SnapshotProtocol, age: number | null, low: number
     gas_usd: gas,
     hold_days: holdDaysFor(age),
     weekly_minutes: 10,
+    allocation_usd: Math.round((capital / (p.tvl_usd + capital)) * (FARM.float_pct * FARM.airdrop_share) * low * 100) / 100,
     exit_target_usd: Math.max(1, Math.round(low / 3)),
     band_low_usd: low,
     band_high_usd: high,

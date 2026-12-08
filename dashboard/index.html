@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light">
-<meta name="theme-color" content="#ffffff">
+<meta name="theme-color" content="#fbfaf6">
 <title>Token Radar — pre-token protocol values</title>
 <meta name="description" content="Pre-token DeFi protocols ranked by a value fitted to the snapshot's own listings, with launch odds and the plan to farm each one.">
 <link rel="stylesheet" href="app.css">
@@ -128,12 +128,13 @@
 <script src="../data.js"></script>
 <script src="app.js"></script>
 <script type="module">
+// Served over http, or from disk with --allow-file-access-from-files, this import runs.
 // model.js is not decoration: one row is recomputed in this browser on load, from
 // the same exported functions the offline run used, and printed in the strip above.
 import { farmEconomics } from './model.js';
 try {
   var r = window.RADAR.rows[0], a = r.plan_summary || {};
-  var e = farmEconomics(r, { capital_usd: a.capital_usd, gas_usd: a.gas_usd });
+  var e = farmEconomics(r, { capital_usd: a.capital_usd, gas_usd: a.gas_usd, hold_days: a.hold_days });
   var s = document.getElementById('snapshot');
   if (s) s.insertAdjacentHTML('beforeend',
     ' <span class="livecheck">\u00b7 recomputed in this browser: net ' + e.verdict +
@@ -142,7 +143,7 @@ try {
   var D = window.RADAR, n = D.model_eval.protocols;
   s.insertAdjacentHTML('beforeend', ' <span class="livecheck">\u00b7 ' + n + ' protocols = ' +
     D.board_size + ' ranked + ' + D.live_size + ' already trading + ' + D.unpriced.length + ' unpriced + ' +
-    (n - D.board_size - D.live_size - D.unpriced.length) + ' under the $50M floor</span>');
+    (n - D.board_size - D.live_size - D.unpriced.length) + ' excluded: under the $50M floor and not ranked</span>');
 } catch (err) { /* the strip is decoration; the board still renders */ }
 </script>
 

@@ -227,7 +227,7 @@
      ['Maturity, ' + fmtAgeLong(r.age_days), r.maturity_multiplier],
      ['Breadth, ' + r.chains.length + ' chains', r.breadth_multiplier]].forEach(function (p) {
       run = run * (isNum(p[1]) ? p[1] : 1);
-      rows += '<tr><td>' + p[0] + '</td><td class="n">' + fmtMult(p[1]) + '</td><td class="n">' + fmtUsd(run) + '</td></tr>';
+      rows += '<tr><td>' + p[0] + '</td><td class="n">' + (isNum(p[1]) ? p[1].toFixed(3) : '\u2014') + '</td><td class="n">' + fmtUsd(run) + '</td></tr>';
     });
     return '<table class="cattable wf"><thead><tr><th>Step</th><th class="n">Factor</th><th class="n">Carried value</th></tr></thead>' +
       '<tbody>' + rows + '<tr class="wlast"><td>Implied value</td><td class="n"></td><td class="n">' + fmtUsd(r.implied_value_usd) + '</td></tr>' +
@@ -252,7 +252,7 @@
       'row reads skip.</p>';
   }
 
-  function renderDetail(slug) {
+  function renderDetail(slug, page) {
     var r = slug ? bySlug(slug) : null;
     if (!r) {
       detail.innerHTML = '<p class="hint"><b>No protocol open.</b>Its value, the odds the model gives it and the plan ' +
@@ -263,9 +263,7 @@
       return;
     }
     var ps = r.plan_summary || {};
-    // What this position claims if the token lists: its share of the pools, paid the airdrop slice.
-    var alc = isNum(ps.capital_usd) && isNum(r.implied_value_usd)
-      ? (ps.capital_usd / ((r.tvl_usd || 1) + ps.capital_usd)) * 0.0048 * r.implied_value_usd : null;
+    var alc = isNum(ps.allocation_usd) ? ps.allocation_usd : null;
     var chips = '';
     if (isNum(ps.capital_usd)) chips += '<li>' + fmtUsd(ps.capital_usd) + ' capital</li>';
     if (isNum(ps.gas_usd)) chips += '<li>' + fmtUsd(ps.gas_usd) + ' gas</li>';
@@ -315,9 +313,9 @@
       '<div class="dsec"><h3>Net after gas, by position and exit</h3>' + sensitivity(r, ps) + '</div>' +
       '<div class="dsec"><h3>What it costs to farm</h3><ul class="plan">' + chips + '</ul></div>' +
       '<div class="dsec"><h3>Steps</h3><ol class="steps">' + steps + '</ol></div>' +
-      '<div class="dsec"><h3>Comparables</h3>' + peersBlock(r) + '</div>' +
+      '<div class="dsec"><h3>Comparables</h3>' + peersBlock(r) + '</div>';
     markRows(slug);
-    document.body.classList.add('is-detail');
+    document.body.classList[page ? 'add' : 'remove']('is-detail');
     var close = detail.querySelector('.dclose');
     if (close) close.addEventListener('click', function () { closeSheet(); });
   }
@@ -342,16 +340,16 @@
       tr.setAttribute('tabindex', on ? '0' : '-1');
     });
   }
-  function select(slug, moveFocus) {
+  function select(slug, moveFocus, page, writeHash) {
     state.sel = slug;
-    renderDetail(slug);
+    renderDetail(slug, page);
     markRows(slug);
     openSheet();
     if (moveFocus) {
       var h = detail.querySelector('.dhead h2');
       if (h && !window.matchMedia('(max-width: 900px)').matches) h.focus();
     }
-    if (history.replaceState) history.replaceState(null, '', '#/p/' + encodeURIComponent(slug));
+    if (writeHash && history.replaceState) history.replaceState(null, '', '#/p/' + encodeURIComponent(slug));
   }
   function num(text, change, extra) {
     var cls = 'num' + (extra ? ' ' + extra : '') + (change == null ? '' : ' ' + signClass(change));
@@ -499,7 +497,7 @@
     if (!tr) return;
     if (e.key === 'Enter' || e.key === ' ') {
       e.preventDefault();
-      select(tr.getAttribute('data-slug'), true);
+      select(tr.getAttribute('data-slug'), true, false, true);
       return;
     }
     if (e.key === 'ArrowDown' || e.key === 'ArrowUp' || e.key === 'Home' || e.key === 'End') {
@@ -534,12 +532,12 @@
   renderLive();
   renderUnpriced();
   renderMethod();
-  if (linked) { renderDetail(state.sel); } else {
+  if (linked) { renderDetail(state.sel, true); } else {
     var vis = visible();
-    if (vis.length) select(vis[0].slug, false);
+    if (vis.length) select(vis[0].slug, false, false, false);
   }
   window.__radar = {
-    select: function (slug) { select(slug, false); },
+    select: function (slug, page) { select(slug, false, !!page, true); },
     filter: function (text) { state.q = text; qBox.value = text; renderTable(); },
     category: function (c) { state.category = c; catSel.value = c; renderTable(); },
     sort: function (key, desc) { state.sort = key; state.desc = desc !== false; sortSel.value = key; syncDir(); renderTable(); },

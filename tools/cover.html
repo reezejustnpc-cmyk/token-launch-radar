@@ -103,8 +103,8 @@
 
   <h1>What the market would pay for DeFi&rsquo;s 194 tokenless protocols.</h1>
 
-  <p class="deck">Each one is priced at the median market-cap multiple its category&rsquo;s listed
-    peers already trade at, adjusted for TVL momentum, maturity and chain breadth. No protocol
+  <p class="deck">Each one is priced at its category&rsquo;s median market-cap multiple, pulled
+    part-way to the snapshot median, adjusted for TVL momentum, maturity and chain breadth. No protocol
     name enters the model; the ranking is tested on launches it never saw.</p>
 
   <div class="lead">
@@ -193,8 +193,10 @@ document.getElementById('method').textContent =
   ' listed peers, canonical bridges at ' + mult(bridges.multiple) + ' across ' + bridges.sample +
   '; the snapshot median is ' + mult(R.global_multiple) + ' on ' + (R.global_sample || 0) + ' priced protocols.';
 
+var aboveFloor = rows.filter(r => (r.tvl_usd || 0) >= R.floor_usd).length;
 document.getElementById('capcount').textContent =
-  rows.length + ' ranked, TVL ' + usd(R.floor_usd) + ' and above';
+  rows.length + ' ranked: ' + aboveFloor + ' at or above ' + usd(R.floor_usd) + ', ' +
+  (rows.length - aboveFloor) + ' below it';
 
 document.getElementById('rows').innerHTML = rows.slice(0, 7).map(r =>
   '<tr' + (r.rank === 1 ? ' class="first"' : '') + '>' +
@@ -206,11 +208,13 @@ document.getElementById('rows').innerHTML = rows.slice(0, 7).map(r =>
   '<td class="r">' + pct(r.odds) + '</td>' +
   '</tr>').join('');
 
-const thin = rows.filter(r => (r.category_sample || 0) < 6).length;
+const thin = rows.filter(r => (r.category_sample || 0) < 6);
+const highThin = thin.filter(r => (r.category_multiple || 0) > 1.5 * R.global_multiple).length;
 document.getElementById('tnote').textContent =
-  'Every category multiple is blended toward that median with a weight of six peers, ' +
-  'so the ' + thin + ' of ' + rows.length + ' rows in a thinner category sit close to it. ' +
-  'The multiple column carries the sample behind each row.';
+  'A category multiple is blended toward the snapshot median at six peers of weight, so a category ' +
+  'with one comparable keeps ' + Math.round(100 / 7) + '% of its own multiple: ' + highThin + ' of the ' +
+  thin.length + ' thin-category rows still price above 1.5x the median. The multiple column carries ' +
+  'the sample behind each row.';
 
 document.getElementById('blead').innerHTML =
   '<b>Tested held out.</b> Five-fold cross-validation over ' + (E.protocols || 0) + ' protocols, ' +
@@ -226,7 +230,7 @@ const metrics = [
   [(E.r2 || 0).toFixed(3), '', 'R-squared on log value',
    'Fitted on ' + (E.size_n || 0) + ' launched protocols with a market cap.'],
   [(E.positives || 0), '', 'Launches observed',
-   'of ' + (E.protocols || 0) + '; ' + rows.length + ' clear the floor and are ranked.']
+   'of ' + (E.protocols || 0) + '; ' + aboveFloor + ' of them clear the floor.']
 ];
 document.getElementById('metrics').innerHTML = metrics.map(m =>
   '<div class="m"><b>' + m[0] + (m[1] ? '<em>' + m[1] + '</em>' : '') + '</b>' +

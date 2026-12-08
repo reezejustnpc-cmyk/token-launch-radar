@@ -12,6 +12,7 @@ import {
   mulberry32,
   predictOdds,
 } from '../dashboard/model.js';
+import { FARM } from './model.ts';
 import type { RadarData, RadarRow, Snapshot } from './model.ts';
 
 /** How many category multiples to redraw when asking how far a rank could move. */
@@ -20,9 +21,9 @@ const RANK_SEED = 20261114;
 
 /** What a position is assumed to be: the page states every one of these, so none is hidden policy. */
 export const POSITION = {
-  float_pct: 0.12,
+  float_pct: FARM.float_pct,
   /** The share of the float a farm of this size can realistically claim, before dilution. */
-  airdrop_share: 0.35,
+  airdrop_share: FARM.airdrop_share,
   /** Cost of the capital while it is locked, annualised. */
   capital_cost_apr: 0.05,
   /** Break-even odds below which the entry repays its own gas and carry. */

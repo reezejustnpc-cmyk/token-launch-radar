@@ -275,7 +275,7 @@ export function bootstrapRanks(rows, samples, seed) {
   });
 }
 const FARM_ASSUMPTIONS = {
-  capital_usd: 5000, gas_usd: 60, hold_days: 90, float_pct: 0.12, airdrop_share: 0.04,
+  capital_usd: 150, gas_usd: 8, hold_days: 30, float_pct: 0.12, airdrop_share: 0.35,
   capital_cost_apr: 0.05, exit_drift: 0, fdv_multiple: 0.35, min_allocation_usd: 150,
   farm_moic: 1.25, watch_moic: 0.75,
 };
@@ -287,26 +287,21 @@ export function farmEconomics(row, assume) {
   const cap = Math.max(num(a.capital_usd, 0), 1), gas = Math.max(num(a.gas_usd, 0), 0);
   const days = Math.max(num(a.hold_days, 0), 1), floatPct = clamp(num(a.float_pct, 0.12), 0.001, 1);
   const air = clamp(num(a.airdrop_share, 0), 0, 1), share = cap / (tvl + cap);
-  const alloc = Math.max(fdv, 0) * air * share;
-  const exit = alloc * clamp(floatPct / Math.max(air, 1e-9), 0, 1) * (1 + num(a.exit_drift, 0)) * odds;
+  const alloc = share * (floatPct * air) * num(row && row.implied_value_usd, fdv);
+  const exit = alloc * (1 + num(a.exit_drift, 0));
   const carry = cap * Math.max(num(a.capital_cost_apr, 0), 0) * (days / 365), be = gas + carry;
-  const moic = exit / Math.max(be, 1e-9);
+  // Same definition as the row's stored moic: net of gas and carry, over the capital put up.
+  const net = alloc - gas - carry;
+  const moic = net / cap;
+  const breakeven = be / Math.max(alloc, 1e-9);
   let verdict = 'skip';
   let reason;
-  if (alloc < num(a.min_allocation_usd, 0)) {
-    reason = `${usd(alloc)} on ${usd(tvl)} TVL is under the ${usd(a.min_allocation_usd)} dust floor`;
-  } else if (moic >= num(a.farm_moic, 1.25)) {
-    verdict = 'farm';
-    reason = `${usd(exit)} risk-weighted against ${usd(be)} of cost: ${moic.toFixed(2)}x`;
-  } else if (moic >= num(a.watch_moic, 0.75)) {
-    verdict = 'watch';
-    reason = `${moic.toFixed(2)}x misses the ${num(a.farm_moic, 1.25).toFixed(2)}x bar without losing money; wait for a better entry`;
-  } else {
-    reason = `${moic.toFixed(2)}x on ${usd(be)} of cost: the ${odds.toFixed(2)} launch odds do not pay for the deposit`;
-  }
+  if (breakeven <= 0.1) { verdict = 'farm'; reason = `${usd(net)} net on ${usd(cap)}: the odds that repay it are ${(breakeven * 100).toFixed(1)}%`; }
+  else if (breakeven <= 0.5) { verdict = 'watch'; reason = `needs ${(breakeven * 100).toFixed(1)}% odds to repay, inside the plausible band`; }
+  else { reason = `${(breakeven * 100).toFixed(0)}% odds needed to repay ${usd(be)} of cost against a ${(odds * 100).toFixed(1)}% chance`; }
   return {
     capital_usd: cap, gas_usd: gas, hold_days: days, float_pct: floatPct,
     expected_allocation_usd: alloc, breakeven_value_usd: be, moic, verdict, why: reason,
-    expected_fdv_usd: fdv, pool_share: share, risk_weighted_value_usd: exit, carry_usd: carry,
+    expected_fdv_usd: fdv, pool_share: share, risk_weighted_value_usd: exit, carry_usd: carry, breakeven_odds: breakeven,
   };
 }
