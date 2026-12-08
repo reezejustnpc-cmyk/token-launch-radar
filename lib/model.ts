@@ -229,8 +229,8 @@ export interface RadarData {
   /** The held-out numbers the page quotes, straight from the shipped model. */
   model_eval?: {
     cv_auc_mean: number; cv_auc_sd: number; brier: number; base_rate: number;
-    r2: number; rmse: number; r2_raw: number; folds: number; bootstrap: number;
-    size_n: number; positives: number; protocols: number;
+    folds: number; bootstrap: number;
+    positives: number; protocols: number;
     fold_auc?: number[];
   } | null;
 }
@@ -498,10 +498,10 @@ function chainOf(p: SnapshotProtocol): string {
 
 /** How much capital one farm position needs, from the protocol's own TVL. */
 function capitalFor(p: SnapshotProtocol): number {
-  if (p.tvl_usd >= 5_000_000_000) return 250;
-  if (p.tvl_usd >= 1_000_000_000) return 150;
-  if (p.tvl_usd >= 100_000_000) return 100;
-  return 50;
+  if (p.tvl_usd >= 5_000_000_000) return 2500;
+  if (p.tvl_usd >= 1_000_000_000) return 1500;
+  if (p.tvl_usd >= 100_000_000) return 1000;
+  return 750;
 }
 
 /** How long to hold, from the protocol's age: younger protocols get a longer qualifying window. */
@@ -535,7 +535,7 @@ function actionFor(p: SnapshotProtocol, capital: number, chain: string): string 
 /** The plan's numbers from the protocol and its value band: what it costs and where it exits. */
 export function planSummary(p: SnapshotProtocol, age: number | null, low: number, high: number): PlanSummary {
   const capital = capitalFor(p);
-  const gas = capital >= 150 ? 8 : 4;
+  const gas = capital >= 1500 ? 14 : capital >= 1000 ? 12 : 8;
   return {
     capital_usd: capital,
     gas_usd: gas,
@@ -558,7 +558,7 @@ export function farmSteps(p: SnapshotProtocol, age: number | null, low: number, 
   const capital = capitalFor(p);
   const hold = holdDaysFor(age);
   const action = actionFor(p, capital, chain);
-  const gas = capital >= 150 ? 8 : 4;
+  const gas = capital >= 1500 ? 14 : capital >= 1000 ? 12 : 8;
   return [
     {
       text: `Use a fresh wallet that holds only the funds you plan to farm, and keep its seed phrase offline.`,

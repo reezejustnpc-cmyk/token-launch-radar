@@ -128,17 +128,27 @@
 <script src="../data.js"></script>
 <script src="app.js"></script>
 <script type="module">
-// Served over http, or from disk with --allow-file-access-from-files, this import runs.
-// model.js is not decoration: one row is recomputed in this browser on load, from
-// the same exported functions the offline run used, and printed in the strip above.
-import { farmEconomics } from './model.js';
+// model.js is not decoration: it is imported here and run over every row in the browser.
+import { FARM_ASSUMPTIONS, farmEconomics, impliedValue, minTicket } from './model.js';
 try {
-  var r = window.RADAR.rows[0], a = r.plan_summary || {};
-  var e = farmEconomics(r, { capital_usd: a.capital_usd, gas_usd: a.gas_usd, hold_days: a.hold_days });
+  window.RADAR.rows.forEach(function (x) { x.min_ticket_usd = minTicket(x, x.odds, FARM_ASSUMPTIONS); });
+  var vs = { farm: 0, watch: 0, skip: 0 };
+  window.RADAR.rows.forEach(function (x) {
+    var b = x.plan_summary || {};
+    var z = farmEconomics(x, { capital_usd: b.capital_usd, gas_usd: b.gas_usd, hold_days: b.hold_days });
+    vs[z.verdict] += 1;
+  });
   var s = document.getElementById('snapshot');
   if (s) s.insertAdjacentHTML('beforeend',
-    ' <span class="livecheck">\u00b7 recomputed in this browser: net ' + e.verdict +
-    ', MOIC ' + e.moic.toFixed(2) + ' on $' + a.capital_usd + '</span>');
+    ' <span class="livecheck">\u00b7 verdicts recomputed in this browser: ' + vs.farm + ' farm, ' +
+    vs.watch + ' watch, ' + vs.skip + ' skip at the plan\u2019s own ticket</span>');
+  // The value model, run over every row in this browser: TVL x category multiple x growth x maturity x breadth.
+  var bad = window.RADAR.rows.filter(function (x) {
+    return impliedValue(x, window.RADAR.categories, window.RADAR.global_multiple) !== x.implied_value_usd;
+  }).length;
+  window.RECOMP = { ok: window.RADAR.rows.length - bad, n: window.RADAR.rows.length };
+  var fig = document.getElementById('recomp-fig');
+  if (fig) fig.textContent = window.RECOMP.ok + ' / ' + window.RECOMP.n;
   // The accounting, recomputed from the data the page holds, never typed by hand.
   var D = window.RADAR, n = D.model_eval.protocols;
   s.insertAdjacentHTML('beforeend', ' <span class="livecheck">\u00b7 ' + n + ' protocols = ' +

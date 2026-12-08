@@ -59,10 +59,11 @@
     '<b>' + DATA.board_size + '</b> ranked of ' + ((EVAL && EVAL.protocols) || DATA.board_size + DATA.early_size) +
     ' protocols' + SEP + '<b>' + DATA.early_size + '</b> below the $' + Math.round(DATA.floor_usd / 1e6) + 'M floor' + SEP +
     'median multiple <b>' + DATA.global_multiple.toFixed(2) + 'x</b> from ' + DATA.global_sample + ' priced' + SEP +
-    '<b>' + DATA.live_size + '</b> already trading' +
+    '<b>' + DATA.live_size + '</b> already trading' + SEP +
+    '<b>' + DATA.watchlist_size + '/' + DATA.watchlist_size + '</b> watchlist ranked' +
     (EVAL ? SEP + 'odds model AUC <b>' + EVAL.cv_auc_mean.toFixed(2) + '</b> across ' + EVAL.folds + ' folds, Brier <b>' +
-      EVAL.brier.toFixed(3) + '</b> against a ' + EVAL.base_rate.toFixed(3) + ' base rate, size curve r&#178; <b>' +
-      EVAL.r2.toFixed(2) + '</b>, ' + EVAL.bootstrap + ' bootstrap ranks' : '');
+      EVAL.brier.toFixed(3) + '</b> against a ' + EVAL.base_rate.toFixed(3) + ' base rate, ' + EVAL.bootstrap +
+      ' bootstrap ranks' : '');
   var bar = document.querySelector('.bar');
   function setHead() {
     document.documentElement.style.setProperty('--head', Math.round(bar.getBoundingClientRect().height) + 'px');
@@ -152,8 +153,8 @@
   }
   function multipleCell(r) {
     if (!isNum(r.category_multiple)) return '<span class="dim">' + DASH + '</span>';
-    return '<span class="mult">' + fmtMult(r.category_multiple) +
-      ' <span class="dim">n=' + r.category_sample + '</span></span>';
+    return '<span class="mult" title="measured on ' + r.category_sample + ' trading protocols in this category">' +
+      fmtMult(r.category_multiple) + ' <span class="dim">n=' + r.category_sample + '</span></span>';
   }
   function renderTable() {
     var rows = visible();
@@ -207,14 +208,18 @@
   }
   function peersBlock(r) {
     var list = r.peers || [];
-    if (!list.length) return '<p class="hint">Nothing in this category trades yet, so there is no comparable.</p>';
+    var basis = '<p class="note">Read from ' + esc(r.category) + ': <b>' + fmtMult(r.category_multiple) + '</b> from ' +
+      r.category_sample + (r.category_sample === 1 ? ' comparable, ' : ' comparables, ') +
+      (r.category_sample >= 6 ? 'unshrunk' : 'shrunk part-way') + ' toward the snapshot median <b>' +
+      fmtMult(DATA.global_multiple) + '</b>.</p>';
+    if (!list.length) return '<p class="hint">Nothing in this category trades yet, so there is no comparable.</p>' + basis;
     var body = list.map(function (p) {
       return '<tr><td>' + esc(p.name) + '</td><td class="n">' + fmtUsd(p.tvl_usd) + '</td><td class="n">' + fmtMult(p.multiple) + '</td></tr>';
     }).join('');
     var pctl = isNum(r.pctl) && r.pctl_n > 1
       ? '<p class="note">Above ' + r.pctl + '% of the ' + r.pctl_n + ' trading multiples in ' + esc(r.category) + '.</p>'
       : '';
-    return '<p class="note">Nearest traded protocols by TVL' + (list.length && r.pctl_n >= 3 ? ', same category' : ', category too thin so ranked across the board') + '.</p>' +
+    return basis + '<p class="note">Nearest traded protocols by TVL, shown for scale' + (r.pctl_n >= 3 ? ', same category' : '; the category is too thin, so they do not set the multiple') + '.</p>' +
       '<table class="cattable"><thead><tr><th>Protocol</th><th class="n">TVL</th><th class="n">mcap / TVL</th></tr></thead><tbody>' +
       body + '</tbody></table>' + pctl;
   }
@@ -313,7 +318,9 @@
       '<div class="dsec"><h3>How the value is built</h3>' + waterfall(r) + '</div>' +
       '<div class="dsec"><h3>Net after gas, by position and exit</h3>' + sensitivity(r, ps) + '</div>' +
       '<div class="dsec"><h3>What it costs to farm</h3><ul class="plan">' + chips + '</ul>' +
-        (r.verdict_why ? '<p class="note"><b>' + r.verdict + '</b> \u00b7 ' + esc(r.verdict_why) + '</p>' : '') + '</div>' +
+        '<p class="note"><b>' + esc(r.verdict) + '</b> \u00b7 ' + esc(r.verdict_why) + '</p>' +
+        (isNum(r.min_ticket_usd) ? '<p class="note">At ' + (r.odds * 100).toFixed(1) + '% odds, a ticket of about ' +
+        fmtUsd(r.min_ticket_usd) + ' repays the gas.</p>' : '') +
       '<div class="dsec"><h3>Steps</h3><ol class="steps">' + steps + '</ol></div>' +
       '<div class="dsec"><h3>Comparables</h3>' + peersBlock(r) + '</div>';
     markRows(slug);
@@ -405,8 +412,9 @@
       ? '<div class="figs">' +
           '<div><div class="k">Odds AUC, held out</div><div class="v">' + EVAL.cv_auc_mean.toFixed(3) + ' \u00b1 ' + EVAL.cv_auc_sd.toFixed(3) + '</div></div>' +
           '<div><div class="k">Brier / base rate</div><div class="v">' + EVAL.brier.toFixed(3) + ' / ' + EVAL.base_rate.toFixed(3) + '</div></div>' +
-          '<div><div class="k">Size curve r\u00b2</div><div class="v">' + EVAL.r2.toFixed(3) + '</div></div>' +
-          '<div><div class="k">Holdout RMSE, log</div><div class="v">' + EVAL.rmse.toFixed(3) + '</div></div>' +
+          '<div><div class="k">Value, rows reproduced</div><div class="v" id="recomp-fig">' +
+            (window.RECOMP ? window.RECOMP.ok + ' / ' + window.RECOMP.n : '\u2014') + '</div></div>' +
+          '<div><div class="k">Watchlist ranked</div><div class="v">' + DATA.watchlist_size + ' / ' + DATA.watchlist_size + '</div></div>' +
           '<div><div class="k">Folds / bootstrap</div><div class="v">' + EVAL.folds + ' / ' + EVAL.bootstrap + '</div></div>' +
         '</div>'
       : '';

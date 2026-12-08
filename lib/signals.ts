@@ -8,7 +8,6 @@
 
 import {
   fitLaunchOdds,
-  fitSizeCurve,
   mulberry32,
   predictOdds,
 } from '../dashboard/model.js';
@@ -221,24 +220,13 @@ export function buildSignals(snapshot: Snapshot, rows: RadarRow[]): Signals {
     });
   }
 
-  let size = null;
-  try {
-    size = fitSizeCurve(snapshot.protocols, model);
-  } catch {
-    size = null;
-  }
-
   const model_eval = model === null ? null : {
     cv_auc_mean: round4(model.cv_auc_mean),
     cv_auc_sd: round4(model.cv_auc_sd),
     brier: round4(model.brier),
     base_rate: round4(model.base_rate),
-    r2: size === null ? 0 : round4(size.r2),
-    rmse: size === null ? 0 : round4(size.rmse),
-    r2_raw: size === null ? 0 : round4(size.r2_plain),
     folds: model.cv.length,
     bootstrap: RANK_DRAWS,
-    size_n: size === null ? 0 : size.n,
     positives: model.positives,
     protocols: snapshot.protocols.length,
     fold_auc: model.cv.map((c) => round4(c.auc)),

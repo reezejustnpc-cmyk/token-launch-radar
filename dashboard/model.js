@@ -1,13 +1,13 @@
 const DAY_MS = 86_400_000;
-const AS_OF_MS = Date.UTC(2026, 10, 14); // snapshot date; lane() can override
+const AS_OF_MS = Date.UTC(2026, 10, 14); // snapshot date
 const AGE_FILL_DAYS = 540; // fallback age
 const GROWTH_CLIP = [-50, 150]; // 7d %, in percent
 const L2 = 1.0, LR = 0.6, EPOCHS = 900, FOLDS = 5; // fixed so runs repeat
-const RATE_PRIOR = 4; // prior pseudo-rows
+const RATE_PRIOR = 4;
 const HUBER_DELTA = 1.345, HUBER_SCALE_FLOOR = 0.35; // 95% efficiency, MAD floor
 const MCAP_MIN = 1e5, MCAP_MAX = 2e11; // cap clamp
 const ODDS_CLIP = [1e-4, 1 - 1e-4]; // keeps logit finite
-const AGE_KNEE_DAYS = 1095; // rate doubles past 3y
+const AGE_KNEE_DAYS = 1095;
 const FEATURES = [
   'log_tvl', 'log_age', 'age_known', 'growth_7d', 'log_cat_ratio', 'cat_token_rate',
   'age_tail', 'log_chains', 'growth_rel',
@@ -16,7 +16,7 @@ const num = (v, f) => (typeof v === 'number' && Number.isFinite(v) ? v : f);
 const clamp = (v, lo, hi) => (v < lo ? lo : v > hi ? hi : v);
 const mean = (a) => (a.length ? a.reduce((s, v) => s + v, 0) / a.length : 0);
 const sd = (a) => (a.length < 2 ? 0 : Math.sqrt(mean(a.map((v) => (v - mean(a)) ** 2))));
-const sigmoid = (z) => 1 / (1 + Math.exp(-clamp(z, -30, 30))); // clamped so exp() cannot overflow
+const sigmoid = (z) => 1 / (1 + Math.exp(-clamp(z, -30, 30)));
 const logit = (p) => { const q = clamp(p, ODDS_CLIP[0], ODDS_CLIP[1]); return Math.log(q / (1 - q)); };
 const brier = (ys, ps) => (ys.length ? mean(ps.map((p, i) => (p - ys[i]) ** 2)) : 0);
 const hasToken = (p) => num(p.mcap_usd, 0) > 0 || (typeof p.gecko_id === 'string' && p.gecko_id.length > 0);
@@ -189,59 +189,34 @@ function weightedSolve(X, y, w) {
   }
   return M.map((row, i) => (Math.abs(row[i]) < 1e-12 ? 0 : row[k] / row[i]));
 }
-const EMPTY_CURVE = {
-  a: Math.log(1e6), b: 0.5, c: 0, d: 0, r2: 0, rmse: 0, r2_plain: 0, rmse_plain: 0, n: 0,
-  holdout_n: 0, resid: [], resid_sd: 0, beta: [], winsorised: 0, winsor_multiple: [],
+/**
+ * The value model, written out so the page can be checked: TVL x the category's median multiple (a thin
+ * category moves only part of the way from that median to its own) x growth x maturity x breadth.
+ * Launch odds are not a factor; they are a separate claim, fitted below.
+ */
+export const VALUE_MODEL = {
+  growth_weight: 0.3, growth_floor: -60, growth_cap: 120,
+  maturity_floor: 0.9, maturity_range: 0.2, maturity_days: 1825, unknown_age_days: 540,
+  breadth_weight: 0.025, breadth_max_chains: 4,
 };
-export function fitSizeCurve(train, odds) {
-  const rows = Array.isArray(train) ? train.filter((p) => p && typeof p === 'object') : [];
-  const oddsOf = typeof odds === 'function' ? odds : (p) => predictOdds(odds, p);
-  const usable = [];
-  for (const p of rows) {
-    const mcap = num(p.mcap_usd, 0);
-    if (mcap <= 0) continue; // only a live token has a cap
-    const l = lane(p);
-    usable.push({
-      slug: l.slug, log_mcap: Math.log(mcap), log_tvl: Math.log(Math.max(num(p.tvl_usd, 0), 1)),
-      log_age: Math.log(Math.max(l.age_days === null ? AGE_FILL_DAYS : l.age_days, 1)),
-      logit_odds: logit(clamp(num(oddsOf(p), 0.5), 0.01, 0.99)),
-    });
-  }
-  if (usable.length < 12) return { ...EMPTY_CURVE };
-  const ordered = [...usable].sort((x, y) => x.log_tvl - y.log_tvl || (x.slug < y.slug ? -1 : 1));
-  const fitRows = [], holdRows = [];
-  ordered.forEach((r, i) => (i % FOLDS === 0 ? holdRows : fitRows).push(r));
-  if (fitRows.length < 8 || holdRows.length < 3) {
-    return { ...EMPTY_CURVE, n: fitRows.length, holdout_n: holdRows.length };
-  }
-  const mult = fitRows.map((r) => Math.exp(r.log_mcap - r.log_tvl)).sort((a, b) => a - b);
-  const lo = clamp(quantile(mult, 0.1), 1e-4, 1), hi = clamp(quantile(mult, 0.9), 1, 1e4);
-  const winsor = (r) => r.log_tvl + clamp(r.log_mcap - r.log_tvl, Math.log(lo), Math.log(hi));
-  const design = (r) => [1, r.log_tvl, r.log_age, r.logit_odds];
-  const X = fitRows.map(design), y = fitRows.map(winsor);
-  const at = (beta, i) => y[i] - X[i].reduce((s, v, j) => s + v * beta[j], 0);
-  let beta = weightedSolve(X, y, new Array(fitRows.length).fill(1));
-  for (let iter = 0; iter < 40; iter += 1) {
-    const resid = X.map((_, i) => at(beta, i));
-    const scale = Math.max(1.4826 * median(resid.map((r) => Math.abs(r))), HUBER_SCALE_FLOOR);
-    beta = weightedSolve(X, y, resid.map((r) => (Math.abs(r) / scale <= HUBER_DELTA ? 1 : HUBER_DELTA / (Math.abs(r) / scale))));
-  }
-  const predict = (r) => clamp(design(r).reduce((s, v, j) => s + v * beta[j], 0), Math.log(MCAP_MIN), Math.log(MCAP_MAX));
-  const preds = holdRows.map(predict);
-  const score = (truth) => {
-    const ss = truth.reduce((s, t, i) => s + (t - preds[i]) ** 2, 0);
-    const tot = truth.reduce((s, t) => s + (t - mean(truth)) ** 2, 0);
-    return { r2: tot > 1e-12 ? 1 - ss / tot : 0, rmse: Math.sqrt(ss / Math.max(truth.length, 1)) };
-  };
-  const held = score(holdRows.map(winsor)), plain = score(holdRows.map((r) => r.log_mcap));
-  const fitResid = X.map((_, i) => at(beta, i));
-  return {
-    a: beta[0], b: beta[1], c: beta[2], d: beta[3],
-    r2: held.r2, rmse: held.rmse, r2_plain: plain.r2, rmse_plain: plain.rmse,
-    n: fitRows.length, holdout_n: holdRows.length, winsor_multiple: [lo, hi],
-    winsorised: usable.filter((r) => winsor(r) !== r.log_mcap).length,
-    resid: fitResid, resid_sd: sd(fitResid), beta, bounds_usd: [MCAP_MIN, MCAP_MAX],
-  };
+export function impliedValue(r, categories, globalMedian) {
+  const m = VALUE_MODEL;
+  const cat = (categories || []).find((c) => c.category === r.category);
+  const multiple = num(cat ? cat.multiple : globalMedian, num(globalMedian, 0.2138));
+  const g = clamp(num(r.change_7d, 0), m.growth_floor, m.growth_cap);
+  const growth = clamp(1 + (g / 100) * m.growth_weight, 0.5, 2);
+  const age = r.age_days === null || r.age_days === undefined ? m.unknown_age_days : num(r.age_days, m.unknown_age_days);
+  const maturity = m.maturity_floor + (clamp(age, 0, m.maturity_days) / m.maturity_days) * m.maturity_range;
+  const chains = Math.max(Array.isArray(r.chains) ? r.chains.length : num(r.chain_count, 1), 1);
+  const breadth = 1 + clamp(chains - 1, 0, m.breadth_max_chains) * m.breadth_weight;
+  return Math.max(1, Math.round(num(r.tvl_usd, 0) * multiple * growth * maturity * breadth));
+}
+/** The ticket at which the claim repays the gas. */
+export function minTicket(r, odds, a) {
+  const gas = num(a && a.gas_usd, 8), value = Math.max(num(r.implied_value_usd, 1), 1);
+  const tvl = Math.max(num(r.tvl_usd, 1), 1), o = clamp(num(odds, 0), 0.0005, 1);
+  const perDollar = ((a && a.float_pct) || 0.12) * ((a && a.airdrop_share) || 0.35) * value / (tvl + 1);
+  return Math.ceil(gas / (o * perDollar) / 100) * 100;
 }
 export function bootstrapRanks(rows, samples, seed) {
   const list = Array.isArray(rows) ? rows : [];
@@ -274,8 +249,8 @@ export function bootstrapRanks(rows, samples, seed) {
     return { slug: r.slug, rank_p10: quantile(draws, 0.1), rank_p50: quantile(draws, 0.5), rank_p90: quantile(draws, 0.9) };
   });
 }
-const FARM_ASSUMPTIONS = {
-  capital_usd: 150, gas_usd: 8, hold_days: 30, float_pct: 0.12, airdrop_share: 0.35,
+export const FARM_ASSUMPTIONS = {
+  capital_usd: 1000, gas_usd: 10, hold_days: 30, float_pct: 0.12, airdrop_share: 0.35,
   capital_cost_apr: 0.05, exit_drift: 0, fdv_multiple: 0.35, min_allocation_usd: 150,
   farm_moic: 1.25, watch_moic: 0.75,
 };
