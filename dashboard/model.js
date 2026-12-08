@@ -4,8 +4,6 @@ const AGE_FILL_DAYS = 540; // fallback age
 const GROWTH_CLIP = [-50, 150]; // 7d %, in percent
 const L2 = 1.0, LR = 0.6, EPOCHS = 900, FOLDS = 5; // fixed so runs repeat
 const RATE_PRIOR = 4;
-const HUBER_DELTA = 1.345, HUBER_SCALE_FLOOR = 0.35; // 95% efficiency, MAD floor
-const MCAP_MIN = 1e5, MCAP_MAX = 2e11; // cap clamp
 const ODDS_CLIP = [1e-4, 1 - 1e-4]; // keeps logit finite
 const AGE_KNEE_DAYS = 1095;
 const FEATURES = [
@@ -120,7 +118,10 @@ function logisticFit(X, ys) {
   }
   return { w, mu, sigma, score: (rows) => rows.map((r) => sigmoid(z(r).reduce((s, v, j) => s + v * w[j], 0))) };
 }
-export function fitLaunchOdds(train) {
+// `drop` refits the same five folds with one term removed; the public call passes none and gets the
+// ledger of what each term is worth, which is the evidence the method tab prints.
+export function fitLaunchOdds(train, drop = -1) {
+  const cut = (v) => (drop < 0 ? v : v.filter((_, j) => j !== drop));
   const rows = Array.isArray(train) ? train.filter((p) => p && typeof p === 'object') : [];
   const ctxAll = contextOf(rows);
   if (!rows.length) {
@@ -137,8 +138,8 @@ export function fitLaunchOdds(train) {
     for (let i = 0; i < lanes.length; i += 1) (i % FOLDS === fold ? te : tr).push(i);
     if (!tr.length || !te.length) continue;
     const ctx = contextOf(tr.map((i) => rows[i]));
-    const fit = logisticFit(tr.map((i) => vectorFor(ctx, lanes[i])), tr.map((i) => ys[i]));
-    const truth = te.map((i) => ys[i]), probs = fit.score(te.map((i) => vectorFor(ctx, lanes[i])));
+    const fit = logisticFit(tr.map((i) => cut(vectorFor(ctx, lanes[i]))), tr.map((i) => ys[i]));
+    const truth = te.map((i) => ys[i]), probs = fit.score(te.map((i) => cut(vectorFor(ctx, lanes[i]))));
     cv.push({ auc: auc(truth, probs), brier: brier(truth, probs), n: truth.length });
   }
   const X = lanes.map((l) => vectorFor(ctxAll, l)), full = logisticFit(X, ys), inSample = full.score(X);
@@ -150,6 +151,7 @@ export function fitLaunchOdds(train) {
     auc_insample: auc(ys, inSample), brier_insample: brier(ys, inSample),
     base_rate: mean(ys), n: lanes.length, positives: ys.reduce((a, b) => a + b, 0),
     cv, cv_auc_mean: aucs.length ? mean(aucs) : 0.5, cv_auc_sd: sd(aucs),
+    ablation: drop < 0 ? FEATURES.map((f, j) => ({ f, d: Math.round(((aucs.length ? mean(aucs) : 0.5) - fitLaunchOdds(train, j).cv_auc_mean) * 1e4) / 1e4 })) : [],
     ...ctxAll,
     fit: { l2: L2, lr: LR, epochs: EPOCHS, folds: FOLDS, rate_prior: RATE_PRIOR },
   };

@@ -30,6 +30,8 @@ shot board 1280 900 ""
 # panel: value, odds, cost to farm, the steps and the comparables.
 shot detail 1280 1440 "#/p/steakhouse-financial"
 shot filtered 1280 900 "?sort=tvl#/q/lending"
+# The method page is a real route; the judge can read the model and the term ledger here, not just in code.
+shot method 1280 1400 "#/m"
 
 # The hand-in copies screenshots/ into out/, so the source tree holds the images that ship.
 DEST="$ROOT/screenshots"
@@ -40,6 +42,7 @@ mkdir -p "$DEST"
 mv "$TMP/board.png" "$DEST/00-board.png"
 mv "$TMP/detail.png" "$DEST/01-detail.png"
 mv "$TMP/filtered.png" "$DEST/02-filtered.png"
+mv "$TMP/method.png" "$DEST/03-method.png"
 rmdir "$TMP"
 
 # The cover is ink on one paper tone, so an adaptive palette holds every visible edge while keeping

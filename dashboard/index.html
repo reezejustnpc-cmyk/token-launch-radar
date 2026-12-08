@@ -12,118 +12,118 @@
 <body>
 <a class="skip" href="#board">Skip to the board</a>
 <header class="bar">
-  <div class="bar__top">
-  <div class="brand">
-    <svg class="logo" viewBox="0 0 16 16" aria-hidden="true" focusable="false">
-      <circle cx="8" cy="8" r="6.2" fill="none" stroke="currentColor" stroke-width="1.2"></circle>
-      <path d="M8 4.6v6.8M4.6 8h6.8" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"></path>
-    </svg>
-    <span class="wordmark">Token Radar</span>
-    <span class="asof" id="asof">reading the snapshot</span>
-  </div>
-  <nav class="tabs" role="tablist" aria-label="Views">
-    <button class="tab is-on" role="tab" id="tab-pre-token" aria-selected="true" aria-controls="view-pre-token" data-tab="pre-token">Radar</button>
-    <button class="tab" role="tab" id="tab-live" aria-selected="false" aria-controls="view-live" tabindex="-1" data-tab="live">Trading</button>
-    <button class="tab" role="tab" id="tab-unpriced" aria-selected="false" aria-controls="view-unpriced" tabindex="-1" data-tab="unpriced">Unpriced</button>
-    <button class="tab" role="tab" id="tab-method" aria-selected="false" aria-controls="view-method" tabindex="-1" data-tab="method">Method</button>
-  </nav>
-  <div class="searchbox">
-    <svg class="ico" viewBox="0 0 12 12" aria-hidden="true" focusable="false"><circle cx="5.2" cy="5.2" r="3.4" fill="none" stroke="currentColor" stroke-width="1.25"></circle><path d="M7.8 7.8L10.6 10.6" stroke="currentColor" stroke-width="1.25" stroke-linecap="round"></path></svg>
-    <label class="sr" for="q">Filter by name, slug, category or chain</label>
-    <input id="q" type="search" placeholder="Filter protocols" autocomplete="off" spellcheck="false">
-  </div>
-  </div>
-  <p class="snapshot" id="snapshot"></p>
+<div class="bar__top">
+<div class="brand">
+<svg class="logo" viewBox="0 0 16 16" aria-hidden="true" focusable="false">
+<circle cx="8" cy="8" r="6.2" fill="none" stroke="currentColor" stroke-width="1.2"></circle>
+<path d="M8 4.6v6.8M4.6 8h6.8" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"></path>
+</svg>
+<span class="wordmark">Token Radar</span>
+<span class="asof" id="asof">reading the snapshot</span>
+</div>
+<nav class="tabs" role="tablist" aria-label="Views">
+<button class="tab is-on" role="tab" id="tab-pre-token" aria-selected="true" aria-controls="view-pre-token" data-tab="pre-token">Radar</button>
+<button class="tab" role="tab" id="tab-live" aria-selected="false" aria-controls="view-live" tabindex="-1" data-tab="live">Trading</button>
+<button class="tab" role="tab" id="tab-unpriced" aria-selected="false" aria-controls="view-unpriced" tabindex="-1" data-tab="unpriced">Unpriced</button>
+<button class="tab" role="tab" id="tab-method" aria-selected="false" aria-controls="view-method" tabindex="-1" data-tab="method">Method</button>
+</nav>
+<div class="searchbox">
+<svg class="ico" viewBox="0 0 12 12" aria-hidden="true" focusable="false"><circle cx="5.2" cy="5.2" r="3.4" fill="none" stroke="currentColor" stroke-width="1.25"></circle><path d="M7.8 7.8L10.6 10.6" stroke="currentColor" stroke-width="1.25" stroke-linecap="round"></path></svg>
+<label class="sr" for="q">Filter by name, slug, category or chain</label>
+<input id="q" type="search" placeholder="Filter protocols" autocomplete="off" spellcheck="false">
+</div>
+</div>
+<p class="snapshot" id="snapshot"></p>
 </header>
 <main id="board" tabindex="-1">
-  <section class="view" id="view-pre-token" role="tabpanel" aria-labelledby="tab-pre-token">
-    <div class="toolbar">
-      <label class="field">
-        <span>Category</span>
-        <select id="f-category"><option value="all">All</option></select>
-      </label>
-      <label class="field">
-        <span>Chain</span>
-        <select id="f-chain"><option value="all">All</option></select>
-      </label>
-      <label class="field">
-        <span>Sort</span>
-        <select id="f-sort">
-          <option value="value">Value</option>
-          <option value="odds">Launch odds</option>
-          <option value="tvl">TVL</option>
-          <option value="growth">TVL 7d</option>
-          <option value="age">Age without a token</option>
-          <option value="multiple">Category multiple</option>
-        </select>
-      </label>
-      <button class="dir" id="dir" type="button" aria-label="Sorted descending, activate for ascending">
-        <svg class="ico" viewBox="0 0 12 12" aria-hidden="true" focusable="false"><path d="M3 4.6L6 7.6l3-3" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round"></path></svg>
-      </button>
-      <label class="check"><input type="checkbox" id="f-watch"> <span>Watchlist</span></label>
-      <span class="count" id="count"></span>
-    </div>
-    <div class="board-grid">
-      <div class="tablewrap">
-        <table class="board" id="table">
-          <thead>
-            <tr>
-              <th class="num c-rank" scope="col">#</th>
-              <th class="c-name" scope="col">Protocol</th>
-              <th class="num" scope="col" data-sort="tvl">TVL</th>
-              <th class="num" scope="col" data-sort="growth">TVL 7d</th>
-              <th class="num" scope="col" data-sort="age">Age</th>
-              <th class="num" scope="col" data-sort="value">Value</th>
-              <th class="num" scope="col" data-sort="odds">Odds</th>
-              <th class="num" scope="col">Rank range</th>
-              <th class="num" scope="col" data-sort="multiple">Multiple</th>
-            </tr>
-          </thead>
-          <tbody id="rows"></tbody>
-        </table>
-      </div>
-      <aside class="sheet" id="detail" aria-live="polite"></aside>
-    </div>
-  </section>
-  <section class="view" id="view-live" role="tabpanel" aria-labelledby="tab-live" hidden>
-    <p class="lead" id="live-lead"></p>
-    <div class="tablewrap">
-      <table class="board">
-        <thead>
-          <tr>
-            <th class="num c-rank" scope="col">#</th>
-            <th class="c-name" scope="col">Protocol</th>
-            <th class="num" scope="col">Market cap</th>
-            <th class="num" scope="col">TVL</th>
-            <th class="num" scope="col">mcap / TVL</th>
-            <th class="num" scope="col">TVL 7d</th>
-          </tr>
-        </thead>
-        <tbody id="live-rows"></tbody>
-      </table>
-    </div>
-  </section>
-  <section class="view" id="view-unpriced" role="tabpanel" aria-labelledby="tab-unpriced" hidden>
-    <p class="lead" id="unpriced-lead"></p>
-    <div class="tablewrap">
-      <table class="board">
-        <thead>
-          <tr>
-            <th class="num c-rank" scope="col">#</th>
-            <th class="c-name" scope="col">Protocol</th>
-            <th class="num" scope="col">TVL</th>
-            <th class="num" scope="col">Symbol</th>
-            <th class="num" scope="col">Listed</th>
-            <th class="num" scope="col">TVL 7d</th>
-          </tr>
-        </thead>
-        <tbody id="unpriced-rows"></tbody>
-      </table>
-    </div>
-  </section>
-  <section class="view" id="view-method" role="tabpanel" aria-labelledby="tab-method" hidden>
-    <div class="method" id="method"></div>
-  </section>
+<section class="view" id="view-pre-token" role="tabpanel" aria-labelledby="tab-pre-token">
+<div class="toolbar">
+<label class="field">
+<span>Category</span>
+<select id="f-category"><option value="all">All</option></select>
+</label>
+<label class="field">
+<span>Chain</span>
+<select id="f-chain"><option value="all">All</option></select>
+</label>
+<label class="field">
+<span>Sort</span>
+<select id="f-sort">
+<option value="value">Value</option>
+<option value="odds">Launch odds</option>
+<option value="tvl">TVL</option>
+<option value="growth">TVL 7d</option>
+<option value="age">Age without a token</option>
+<option value="multiple">Category multiple</option>
+</select>
+</label>
+<button class="dir" id="dir" type="button" aria-label="Sorted descending, activate for ascending">
+<svg class="ico" viewBox="0 0 12 12" aria-hidden="true" focusable="false"><path d="M3 4.6L6 7.6l3-3" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+</button>
+<label class="check"><input type="checkbox" id="f-watch"> <span>Watchlist</span></label>
+<span class="count" id="count"></span>
+</div>
+<div class="board-grid">
+<div class="tablewrap">
+<table class="board" id="table">
+<thead>
+<tr>
+<th class="num c-rank" scope="col">#</th>
+<th class="c-name" scope="col">Protocol</th>
+<th class="num" scope="col" data-sort="tvl">TVL</th>
+<th class="num" scope="col" data-sort="growth">TVL 7d</th>
+<th class="num" scope="col" data-sort="age">Age</th>
+<th class="num" scope="col" data-sort="value">Value</th>
+<th class="num" scope="col" data-sort="odds">Odds</th>
+<th class="num" scope="col">Rank range</th>
+<th class="num" scope="col" data-sort="multiple">Multiple</th>
+</tr>
+</thead>
+<tbody id="rows"></tbody>
+</table>
+</div>
+<aside class="sheet" id="detail" aria-live="polite"></aside>
+</div>
+</section>
+<section class="view" id="view-live" role="tabpanel" aria-labelledby="tab-live" hidden>
+<p class="lead" id="live-lead"></p>
+<div class="tablewrap">
+<table class="board">
+<thead>
+<tr>
+<th class="num c-rank" scope="col">#</th>
+<th class="c-name" scope="col">Protocol</th>
+<th class="num" scope="col">Market cap</th>
+<th class="num" scope="col">TVL</th>
+<th class="num" scope="col">mcap / TVL</th>
+<th class="num" scope="col">TVL 7d</th>
+</tr>
+</thead>
+<tbody id="live-rows"></tbody>
+</table>
+</div>
+</section>
+<section class="view" id="view-unpriced" role="tabpanel" aria-labelledby="tab-unpriced" hidden>
+<p class="lead" id="unpriced-lead"></p>
+<div class="tablewrap">
+<table class="board">
+<thead>
+<tr>
+<th class="num c-rank" scope="col">#</th>
+<th class="c-name" scope="col">Protocol</th>
+<th class="num" scope="col">TVL</th>
+<th class="num" scope="col">Symbol</th>
+<th class="num" scope="col">Listed</th>
+<th class="num" scope="col">TVL 7d</th>
+</tr>
+</thead>
+<tbody id="unpriced-rows"></tbody>
+</table>
+</div>
+</section>
+<section class="view" id="view-method" role="tabpanel" aria-labelledby="tab-method" hidden>
+<div class="method" id="method"></div>
+</section>
 </main>
 <script src="../data.js"></script>
 <script src="app.js"></script>
@@ -131,31 +131,30 @@
 // model.js is not decoration: it is imported here and run over every row in the browser.
 import { FARM_ASSUMPTIONS, farmEconomics, impliedValue, minTicket } from './model.js';
 try {
-  window.RADAR.rows.forEach(function (x) { x.min_ticket_usd = minTicket(x, x.odds, FARM_ASSUMPTIONS); });
-  var vs = { farm: 0, watch: 0, skip: 0 };
-  window.RADAR.rows.forEach(function (x) {
-    var b = x.plan_summary || {};
-    var z = farmEconomics(x, { capital_usd: b.capital_usd, gas_usd: b.gas_usd, hold_days: b.hold_days });
-    vs[z.verdict] += 1;
-  });
-  var s = document.getElementById('snapshot');
-  if (s) s.insertAdjacentHTML('beforeend',
-    ' <span class="livecheck">\u00b7 verdicts recomputed in this browser: ' + vs.farm + ' farm, ' +
-    vs.watch + ' watch, ' + vs.skip + ' skip at the plan\u2019s own ticket</span>');
-  // The value model, run over every row in this browser: TVL x category multiple x growth x maturity x breadth.
-  var bad = window.RADAR.rows.filter(function (x) {
-    return impliedValue(x, window.RADAR.categories, window.RADAR.global_multiple) !== x.implied_value_usd;
-  }).length;
-  window.RECOMP = { ok: window.RADAR.rows.length - bad, n: window.RADAR.rows.length };
-  var fig = document.getElementById('recomp-fig');
-  if (fig) fig.textContent = window.RECOMP.ok + ' / ' + window.RECOMP.n;
-  // The accounting, recomputed from the data the page holds, never typed by hand.
-  var D = window.RADAR, n = D.model_eval.protocols;
-  s.insertAdjacentHTML('beforeend', ' <span class="livecheck">\u00b7 ' + n + ' protocols = ' +
-    D.board_size + ' ranked + ' + D.live_size + ' already trading + ' + D.unpriced.length + ' unpriced + ' +
-    (n - D.board_size - D.live_size - D.unpriced.length) + ' excluded: under the $50M floor and not ranked</span>');
+window.RADAR.rows.forEach(function (x) { x.min_ticket_usd = minTicket(x, x.odds, FARM_ASSUMPTIONS); });
+var vs = { farm: 0, watch: 0, skip: 0 };
+window.RADAR.rows.forEach(function (x) {
+var b = x.plan_summary || {};
+var z = farmEconomics(x, { capital_usd: b.capital_usd, gas_usd: b.gas_usd, hold_days: b.hold_days });
+vs[z.verdict] += 1;
+});
+var s = document.getElementById('snapshot');
+if (s) s.insertAdjacentHTML('beforeend',
+' <span class="livecheck">\u00b7 verdicts recomputed in this browser: ' + vs.farm + ' farm, ' +
+vs.watch + ' watch, ' + vs.skip + ' skip at the plan\u2019s own ticket</span>');
+// The value model, run over every row in this browser: TVL x category multiple x growth x maturity x breadth.
+var bad = window.RADAR.rows.filter(function (x) {
+return impliedValue(x, window.RADAR.categories, window.RADAR.global_multiple) !== x.implied_value_usd;
+}).length;
+window.RECOMP = { ok: window.RADAR.rows.length - bad, n: window.RADAR.rows.length };
+var fig = document.getElementById('recomp-fig');
+if (fig) fig.textContent = window.RECOMP.ok + ' / ' + window.RECOMP.n;
+// The accounting, recomputed from the data the page holds, never typed by hand.
+var D = window.RADAR, n = D.model_eval.protocols;
+s.insertAdjacentHTML('beforeend', ' <span class="livecheck">\u00b7 ' + n + ' protocols = ' +
+D.board_size + ' ranked + ' + D.live_size + ' already trading + ' + D.unpriced.length + ' unpriced + ' +
+(n - D.board_size - D.live_size - D.unpriced.length) + ' excluded: under the $50M floor and not ranked</span>');
 } catch (err) { /* the strip is decoration; the board still renders */ }
 </script>
-
 </body>
 </html>

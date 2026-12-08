@@ -230,6 +230,7 @@ export function buildSignals(snapshot: Snapshot, rows: RadarRow[]): Signals {
     positives: model.positives,
     protocols: snapshot.protocols.length,
     fold_auc: model.cv.map((c) => round4(c.auc)),
+    terms: (model as unknown as { ablation?: { f: string; d: number }[] }).ablation ?? [],
   };
 
   return { model_eval, bySlug: out };

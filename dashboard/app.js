@@ -414,39 +414,46 @@
           '<div><div class="k">Brier / base rate</div><div class="v">' + EVAL.brier.toFixed(3) + ' / ' + EVAL.base_rate.toFixed(3) + '</div></div>' +
           '<div><div class="k">Value, rows reproduced</div><div class="v" id="recomp-fig">' +
             (window.RECOMP ? window.RECOMP.ok + ' / ' + window.RECOMP.n : '\u2014') + '</div></div>' +
-          '<div><div class="k">Watchlist ranked</div><div class="v">' + DATA.watchlist_size + ' / ' + DATA.watchlist_size + '</div></div>' +
-          '<div><div class="k">Folds / bootstrap</div><div class="v">' + EVAL.folds + ' / ' + EVAL.bootstrap + '</div></div>' +
         '</div>'
+      : '';
+    var ledger = EVAL && EVAL.terms && EVAL.terms.length
+      ? '<h3 class="mh">What each odds term is worth</h3>' +
+        '<p class="note">Each term is dropped in turn and the model refitted five ways; the figure is the held-out AUC ' +
+        'it loses. Under 0.002 reads tested, not kept \u2014 in the fit, earning nothing.</p>' +
+        '<table class="cattable"><thead><tr><th>Term</th><th class="n">AUC lost</th><th>Reads</th></tr></thead><tbody>' +
+        EVAL.terms.map(function (t) {
+          var kept = t.d >= 0.002;
+          return '<tr><td>' + esc(t.f) + '</td><td class="n">' + (t.d < -0.0005 ? '\u2212' : '') + Math.abs(t.d).toFixed(3) +
+            '</td><td class="' + (kept ? 'pos' : 'dim') + '">' + (kept ? 'kept' : 'tested, not kept') + '</td></tr>';
+        }).join('') + '</tbody></table>'
       : '';
     el('method').innerHTML =
       '<h2>What this board claims, and what it does not</h2>' +
       '<p>A protocol with no token has a TVL the market has not priced. The board asks what that TVL would be worth if ' +
-      'the protocol issued a token: it takes the multiple its category&rsquo;s traded protocols already carry, pulls that ' +
-      'multiple toward the all-category median when the category has few comparables, and adjusts for TVL momentum, age ' +
-      'and chain breadth. The odds of a launch sit beside the value and are never multiplied into it.</p>' +
-      '<p>It is a price per dollar of TVL, not a promise of a date.</p>' +
+      'it issued a token: its category&rsquo;s traded multiple, pulled toward the all-category median when the category is ' +
+      'thin, then adjusted for momentum, age and breadth. A price per dollar of TVL, not a promise of a date. The odds of ' +
+      'a launch sit beside that value and are never multiplied into it.</p>' +
       figs +
       '<h3>Value: a category multiple, pulled in when the category is thin</h3>' +
-      '<p>The ' + DATA.global_sample + ' traded protocols carry a market cap and a TVL, so each gives a realised ' +
-      'multiple. A category with one comparable keeps a seventh of the weight of its own median, so one name moves ' +
-      'the row without setting it: the thinner the category, the closer its multiple to the all-category median. ' +
-      'Momentum, maturity and breadth then move the value inside the band, and every row carries the category&rsquo;s ' +
-      '25th\u201375th percentile beside the point estimate.</p>' +
+      '<p>The ' + DATA.global_sample + ' traded protocols each give a realised multiple. A category with one comparable ' +
+      'keeps a seventh of the weight of its own median, so one name moves the row without setting it: the thinner the ' +
+      'category, the closer its multiple to the all-category median. The band is the category&rsquo;s own 25th\u201375th ' +
+      'percentile, never widened to hold the answer.</p>' +
       '<h3>Odds: a logistic model, tested held out</h3>' +
-      '<p>Every protocol is labelled by whether it already lists a token. A logistic regression on nine regressors is ' +
-      'fitted on four fifths and scored on the fifth it never saw, five times over. Those held-out folds, not the ' +
-      'training fit, give the AUC above' +
+      '<p>Every protocol is labelled by whether it lists a token. A logistic regression on nine regressors is fitted ' +
+      'on four fifths and scored on the fifth it never saw, five times over: the held-out folds, not the training fit, ' +
+      'give the AUC above' +
       (EVAL && EVAL.fold_auc ? ': ' + EVAL.fold_auc.map(function (a) { return a.toFixed(3); }).join(' \u00b7 ') : '') + '.</p>' +
+      ledger +
       '<h3>Rank intervals</h3>' +
-      '<p>Category multiples are resampled with a fixed seed; each row is revalued on every resample and its 10th and ' +
+      '<p>Category multiples are resampled with a fixed seed; each row is revalued on every resample, and its 10th and ' +
       '90th percentile ranks sit beside its rank. A wide interval is a row the data cannot place.</p>' +
       '<h3>What the market pays, by category</h3>' +
       '<table class="cattable"><thead><tr><th>Category</th><th class="n">Multiple</th><th class="n">n</th><th>Spread, 25th\u201375th</th></tr></thead>' +
       '<tbody>' + rows + '</tbody></table>' +
       '<h3>What is left out</h3>' +
-      '<p>A trading protocol is never ranked against one that does not trade. Wrapped, staked, bridged and ' +
-      'exchange-issued products are left out: their token exists under another name. A token id with no market cap ' +
-      'goes to its own tab rather than being dropped.</p>';
+      '<p>A trading protocol is never ranked against one that does not trade. Wrapped, staked and bridged products are ' +
+      'left out: their token exists under another name. A token id with no market cap goes to its own tab.</p>';
   }
   var TABS = ['pre-token', 'live', 'unpriced', 'method'];
   function setTab(tab) {
