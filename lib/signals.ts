@@ -45,7 +45,21 @@ export interface Signals {
     positives: number;
     protocols: number;
   } | null;
-  bySlug: Map<string, { odds: number; rank_p10: number; rank_p50: number; rank_p90: number; verdict: string; verdict_why: string; moic: number; breakeven: number }>;
+  bySlug: Map<string, {
+    odds: number;
+    rank_p10: number;
+    rank_p50: number;
+    rank_p90: number;
+    verdict: string;
+    verdict_why: string;
+    moic: number;
+    breakeven: number;
+    /** The protocols that already trade closest to this one, by TVL, in the same category. */
+    peers: Array<{ slug: string; name: string; tvl_usd: number; multiple: number }>;
+    /** Where this protocol's read multiple sits among its category's realised ones, 0-100. */
+    pctl: number;
+    pctl_n: number;
+  }>;
 }
 
 /** A quantile of an unsorted list, interpolated the way the model's own quantile does. */
@@ -129,6 +143,16 @@ export function buildSignals(snapshot: Snapshot, rows: RadarRow[]): Signals {
     globalPool.push(m);
   }
 
+  // The protocols a reader can actually compare against: those that trade, with a usable multiple,
+  // grouped by category so a Lending row is compared with Lending and not with a bridge.
+  const traded: Array<{ slug: string; name: string; category: string; tvl: number; multiple: number }> = [];
+  for (const p of snapshot.protocols) {
+    if (!(typeof p.mcap_usd === 'number' && p.mcap_usd > 0 && p.tvl_usd > 0)) continue;
+    const m = p.mcap_usd / p.tvl_usd;
+    if (!Number.isFinite(m) || m <= 0) continue;
+    traded.push({ slug: p.slug, name: p.name, category: p.category ?? 'Uncategorised', tvl: p.tvl_usd, multiple: m });
+  }
+
   // The fixed board each redraw is compared against.
   const baseValues = rows.map((r) => r.implied_value_usd);
 
@@ -159,6 +183,21 @@ export function buildSignals(snapshot: Snapshot, rows: RadarRow[]): Signals {
       }
     }
 
+    // Comparables: the three traded protocols nearest in TVL inside the category, widening to the
+    // whole universe only when the category has fewer than three. Distance is in log TVL, so a $10M
+    // protocol is compared with $30M and $3M alike rather than only with its own size.
+    const cat = r.category ?? 'Uncategorised';
+    const inCat = traded.filter((t) => t.category === cat);
+    const poolOf = inCat.length >= 3 ? inCat : traded;
+    const readMultiple = r.tvl_usd > 0 ? r.implied_value_usd / r.tvl_usd : 0;
+    const nearest = poolOf
+      .filter((t) => t.slug !== r.slug)
+      .sort((a, b) => Math.abs(Math.log(a.tvl / Math.max(r.tvl_usd, 1))) - Math.abs(Math.log(b.tvl / Math.max(r.tvl_usd, 1))))
+      .slice(0, 3)
+      .map((t) => ({ slug: t.slug, name: t.name, tvl_usd: Math.round(t.tvl), multiple: round2(t.multiple) }));
+    const multiples = inCat.map((t) => t.multiple);
+    const pctl = multiples.length === 0 ? 0 : Math.round((multiples.filter((m) => m <= readMultiple).length / multiples.length) * 100);
+
     const list = draws.get(r.slug) ?? [];
     const rankOf = (v: number): number => 1 + baseValues.filter((b) => b > v).length;
     const ranks = list.map(rankOf);
@@ -173,6 +212,9 @@ export function buildSignals(snapshot: Snapshot, rows: RadarRow[]): Signals {
       verdict_why: v.why,
       moic: round2(v.moic),
       breakeven: round4(Math.min(v.breakeven, 99)),
+      peers: nearest,
+      pctl,
+      pctl_n: multiples.length,
     });
   }
 

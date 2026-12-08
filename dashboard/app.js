@@ -252,6 +252,22 @@
     return html + '</div>';
   }
 
+  // What the market already pays for the closest thing: the three traded protocols nearest in TVL in
+  // the same category, and where this row's read multiple sits among the category's realised ones.
+  function peersBlock(r) {
+    var list = r.peers || [];
+    if (!list.length) return '<p class="hint">Nothing in this category trades yet, so there is no comparable.</p>';
+    var body = list.map(function (p) {
+      return '<tr><td>' + esc(p.name) + '</td><td class="n">' + fmtUsd(p.tvl_usd) + '</td><td class="n">' + fmtMult(p.multiple) + '</td></tr>';
+    }).join('');
+    var pctl = isNum(r.pctl) && r.pctl_n > 1
+      ? '<p class="note">Above ' + r.pctl + '% of the ' + r.pctl_n + ' trading multiples in ' + esc(r.category) + '.</p>'
+      : '';
+    return '<p class="note">Nearest traded protocols by TVL' + (list.length && r.pctl_n >= 3 ? ', same category' : ', category too thin so ranked across the board') + '.</p>' +
+      '<table class="cattable"><thead><tr><th>Protocol</th><th class="n">TVL</th><th class="n">mcap / TVL</th></tr></thead><tbody>' +
+      body + '</tbody></table>' + pctl;
+  }
+
   function renderDetail(slug) {
     var r = slug ? bySlug(slug) : null;
     if (!r) {
@@ -317,6 +333,7 @@
         ['TVL today', fmtUsd(r.tvl_usd)]
       ]) +
       '<div class="dsec"><h3>What it costs to farm</h3><ul class="plan">' + chips + '</ul></div>' +
+      '<div class="dsec"><h3>Comparables</h3>' + peersBlock(r) + '</div>' +
       '<div class="dsec"><h3>How the value is built</h3>' +
         '<table class="cattable"><tbody>' +
           '<tr><td>TVL today</td><td class="n">' + fmtUsd(r.tvl_usd) + '</td></tr>' +

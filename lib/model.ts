@@ -185,6 +185,11 @@ export interface RadarRow {
   moic?: number;
   /** Odds of a listing at which the position repays its gas and carry; 99 means it never does. */
   breakeven?: number;
+  /** Traded protocols nearest in TVL inside this category: the comparables the sheet shows. */
+  peers?: Array<{ slug: string; name: string; tvl_usd: number; multiple: number }>;
+  /** Percentile of this protocol's read multiple among its category's realised ones. */
+  pctl?: number;
+  pctl_n?: number;
 }
 
 /** A live-token protocol: it already trades, so the board shows the market's own value beside its TVL. */
