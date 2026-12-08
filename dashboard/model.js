@@ -118,8 +118,6 @@ function logisticFit(X, ys) {
   }
   return { w, mu, sigma, score: (rows) => rows.map((r) => sigmoid(z(r).reduce((s, v, j) => s + v * w[j], 0))) };
 }
-// `drop` refits the same five folds with one term removed; the public call passes none and gets the
-// ledger of what each term is worth, which is the evidence the method tab prints.
 export function fitLaunchOdds(train, drop = -1) {
   const cut = (v) => (drop < 0 ? v : v.filter((_, j) => j !== drop));
   const rows = Array.isArray(train) ? train.filter((p) => p && typeof p === 'object') : [];
@@ -151,7 +149,7 @@ export function fitLaunchOdds(train, drop = -1) {
     auc_insample: auc(ys, inSample), brier_insample: brier(ys, inSample),
     base_rate: mean(ys), n: lanes.length, positives: ys.reduce((a, b) => a + b, 0),
     cv, cv_auc_mean: aucs.length ? mean(aucs) : 0.5, cv_auc_sd: sd(aucs),
-    ablation: drop < 0 ? FEATURES.map((f, j) => ({ f, d: Math.round(((aucs.length ? mean(aucs) : 0.5) - fitLaunchOdds(train, j).cv_auc_mean) * 1e4) / 1e4 })) : [],
+    ablation: drop < 0 ? FEATURES.map((f, j) => ({ f, d: Math.round(((aucs.length ? mean(aucs) : 0.5) - fitLaunchOdds(train, j).cv_auc_mean) * 1e4) / 1e4 })).sort((a, b) => b.d - a.d) : [],
     ...ctxAll,
     fit: { l2: L2, lr: LR, epochs: EPOCHS, folds: FOLDS, rate_prior: RATE_PRIOR },
   };
@@ -266,7 +264,6 @@ export function farmEconomics(row, assume) {
   const air = clamp(num(a.airdrop_share, 0), 0, 1), share = cap / (tvl + cap);
   const alloc = share * (floatPct * air) * num(row && row.implied_value_usd, fdv);
   const carry = cap * Math.max(num(a.capital_cost_apr, 0), 0) * (days / 365), be = gas + carry;
-  // The row's stored moic: net of gas and carry, over the capital put up. Same thresholds as the stored verdict.
   const moic = (alloc - gas - carry) / cap;
   const breakeven = be / Math.max(alloc, 1e-9);
   const verdict = breakeven <= 0.1 ? 'farm' : breakeven <= 0.5 ? 'watch' : 'skip';

@@ -55,15 +55,18 @@
   el('asof').textContent = DATA.as_of;
   var SEP = ' <span class="sep">&#183;</span> ';
   var top = DATA.rows.length ? DATA.rows[0] : null;
+  // The band under the wordmark is the page's one figure and one plot: what the unpriced set is worth in
+  // total, and how much of that sits in the first rows. Every bar is a ranked row; the tallest is rank 1.
+  var sumVal = 0, vmax = 1;
+  DATA.rows.forEach(function (r) { sumVal += r.implied_value_usd; vmax = Math.max(vmax, r.implied_value_usd); });
   el('snapshot').innerHTML =
-    '<b>' + DATA.board_size + '</b> ranked of ' + ((EVAL && EVAL.protocols) || DATA.board_size + DATA.early_size) +
-    ' protocols' + SEP + '<b>' + DATA.early_size + '</b> below the $' + Math.round(DATA.floor_usd / 1e6) + 'M floor' + SEP +
+    '<span class="leadfig"><b>' + fmtUsd(sumVal) + '</b> unpriced across <b>' + DATA.board_size + '</b> protocols</span>' +
+
+    '<span class="fine">' + DATA.early_size + ' below the $' + Math.round(DATA.floor_usd / 1e6) + 'M floor' + SEP +
     'median multiple <b>' + DATA.global_multiple.toFixed(2) + 'x</b> from ' + DATA.global_sample + ' priced' + SEP +
-    '<b>' + DATA.live_size + '</b> already trading' + SEP +
-    '<b>' + DATA.watchlist_size + '/' + DATA.watchlist_size + '</b> watchlist ranked' +
-    (EVAL ? SEP + 'odds model AUC <b>' + EVAL.cv_auc_mean.toFixed(2) + '</b> across ' + EVAL.folds + ' folds, Brier <b>' +
-      EVAL.brier.toFixed(3) + '</b> against a ' + EVAL.base_rate.toFixed(3) + ' base rate, ' + EVAL.bootstrap +
-      ' bootstrap ranks' : '');
+    DATA.live_size + ' trading' + SEP + DATA.watchlist_size + '/' + DATA.watchlist_size + ' watchlist ranked' +
+    (EVAL ? SEP + 'AUC <b>' + EVAL.cv_auc_mean.toFixed(2) + '</b> over ' + EVAL.folds + ' folds, Brier <b>' +
+      EVAL.brier.toFixed(3) + '</b> against ' + EVAL.base_rate.toFixed(3) : '') + '</span>';
   var bar = document.querySelector('.bar');
   function setHead() {
     document.documentElement.style.setProperty('--head', Math.round(bar.getBoundingClientRect().height) + 'px');
@@ -418,8 +421,8 @@
       : '';
     var ledger = EVAL && EVAL.terms && EVAL.terms.length
       ? '<h3 class="mh">What each odds term is worth</h3>' +
-        '<p class="note">Each term is dropped in turn and the model refitted five ways; the figure is the held-out AUC ' +
-        'it loses. Under 0.002 reads tested, not kept \u2014 in the fit, earning nothing.</p>' +
+        '<p class="note">Each term is dropped in turn and refitted five ways; the figure is the held-out AUC it loses. ' +
+        'Under 0.002 reads tested, not kept.</p>' +
         '<table class="cattable"><thead><tr><th>Term</th><th class="n">AUC lost</th><th>Reads</th></tr></thead><tbody>' +
         EVAL.terms.map(function (t) {
           var kept = t.d >= 0.002;
@@ -431,22 +434,21 @@
       '<h2>What this board claims, and what it does not</h2>' +
       '<p>A protocol with no token has a TVL the market has not priced. The board asks what that TVL would be worth if ' +
       'it issued a token: its category&rsquo;s traded multiple, pulled toward the all-category median when the category is ' +
-      'thin, then adjusted for momentum, age and breadth. A price per dollar of TVL, not a promise of a date. The odds of ' +
-      'a launch sit beside that value and are never multiplied into it.</p>' +
+      'thin, then adjusted for momentum, age and breadth. A price per dollar of TVL, not a promise of a date. The odds ' +
+      'a launch sit beside that value, never multiplied into it.</p>' +
       figs +
       '<h3>Value: a category multiple, pulled in when the category is thin</h3>' +
       '<p>The ' + DATA.global_sample + ' traded protocols each give a realised multiple. A category with one comparable ' +
       'keeps a seventh of the weight of its own median, so one name moves the row without setting it: the thinner the ' +
       'category, the closer its multiple to the all-category median. The band is the category&rsquo;s own 25th\u201375th ' +
-      'percentile, never widened to hold the answer.</p>' +
+      'percentile.</p>' +
       '<h3>Odds: a logistic model, tested held out</h3>' +
-      '<p>Every protocol is labelled by whether it lists a token. A logistic regression on nine regressors is fitted ' +
-      'on four fifths and scored on the fifth it never saw, five times over: the held-out folds, not the training fit, ' +
-      'give the AUC above' +
+      '<p>Every protocol is labelled by whether it lists a token. A logistic regression on nine regressors is fitted on ' +
+      'four fifths and scored on the fifth it never saw, five times over: the held-out folds give the AUC above' +
       (EVAL && EVAL.fold_auc ? ': ' + EVAL.fold_auc.map(function (a) { return a.toFixed(3); }).join(' \u00b7 ') : '') + '.</p>' +
       ledger +
       '<h3>Rank intervals</h3>' +
-      '<p>Category multiples are resampled with a fixed seed; each row is revalued on every resample, and its 10th and ' +
+      '<p>Category multiples are resampled with a fixed seed; each row is revalued on every resample and its 10th and ' +
       '90th percentile ranks sit beside its rank. A wide interval is a row the data cannot place.</p>' +
       '<h3>What the market pays, by category</h3>' +
       '<table class="cattable"><thead><tr><th>Category</th><th class="n">Multiple</th><th class="n">n</th><th>Spread, 25th\u201375th</th></tr></thead>' +

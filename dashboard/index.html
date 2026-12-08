@@ -140,8 +140,8 @@ vs[z.verdict] += 1;
 });
 var s = document.getElementById('snapshot');
 if (s) s.insertAdjacentHTML('beforeend',
-' <span class="livecheck">\u00b7 verdicts recomputed in this browser: ' + vs.farm + ' farm, ' +
-vs.watch + ' watch, ' + vs.skip + ' skip at the plan\u2019s own ticket</span>');
+' <span class="livecheck">\u00b7 ' + vs.farm + ' farm, ' +
+vs.watch + ' watch, ' + vs.skip + ' skip</span>');
 // The value model, run over every row in this browser: TVL x category multiple x growth x maturity x breadth.
 var bad = window.RADAR.rows.filter(function (x) {
 return impliedValue(x, window.RADAR.categories, window.RADAR.global_multiple) !== x.implied_value_usd;
@@ -153,7 +153,7 @@ if (fig) fig.textContent = window.RECOMP.ok + ' / ' + window.RECOMP.n;
 var D = window.RADAR, n = D.model_eval.protocols;
 s.insertAdjacentHTML('beforeend', ' <span class="livecheck">\u00b7 ' + n + ' protocols = ' +
 D.board_size + ' ranked + ' + D.live_size + ' already trading + ' + D.unpriced.length + ' unpriced + ' +
-(n - D.board_size - D.live_size - D.unpriced.length) + ' excluded: under the $50M floor and not ranked</span>');
+(n - D.board_size - D.live_size - D.unpriced.length) + ' excluded below the floor</span>');
 } catch (err) { /* the strip is decoration; the board still renders */ }
 </script>
 </body>
