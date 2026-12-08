@@ -321,7 +321,7 @@
       '<div class="dsec"><h3>What it costs to farm</h3><ul class="plan">' + chips + '</ul>' +
         '<p class="note"><b>' + esc(r.verdict) + '</b> \u00b7 ' + esc(r.verdict_why) + '</p>' +
         (isNum(r.min_ticket_usd) ? '<p class="note">At ' + (r.odds * 100).toFixed(1) + '% odds, a ticket of about ' +
-        fmtUsd(r.min_ticket_usd) + ' repays the gas.</p>' : '') + '</div>' +
+        fmtUsd(r.min_ticket_usd) + ' repays the gas, before the cost of locked capital.</p>' : '') + '</div>' +
       '<div class="dsec"><h3>Steps</h3><ol class="steps">' + steps + '</ol></div>' +
       '<div class="dsec"><h3>Comparables</h3>' + peersBlock(r) + '</div>';
     markRows(slug);

@@ -84,7 +84,7 @@ const round4 = (n: number): number => Math.round(n * 1e4) / 1e4;
  * lists, so the odds multiply it. Gas and the cost of locked capital are subtracted, and the verdict
  * compares what is left with the capital at risk.
  */
-export function verdictFor(row: RadarRow, odds: number): { verdict: string; why: string; net: number; moic: number; breakeven: number } {
+export function verdictFor(row: RadarRow, odds: number): { verdict: string; why: string; net: number; moic: number; breakeven: number; min_ticket: number } {
   const capital = Math.max(row.plan_summary?.capital_usd ?? 150, 1);
   const gas = Math.max(row.plan_summary?.gas_usd ?? 8, 0);
   const holdDays = Math.max(row.plan_summary?.hold_days ?? 30, 1);
@@ -117,7 +117,13 @@ export function verdictFor(row: RadarRow, odds: number): { verdict: string; why:
     `${(moic * 100).toFixed(1)}% of the capital against a ${Math.round(POSITION.farm_bar * 100)}% bar. ` +
     `The snapshot puts its odds of listing at ${Math.round(odds * 100)}%, so the expected value is $${expected.toFixed(2)}.`;
 
-  return { verdict, why, net, moic, breakeven };
+
+  // The ticket whose expected allocation equals one gas payment at these odds: the smallest position
+  // where the plan is not underwater before it starts, printed on the row so a size is never implied.
+  const perDollar = allocation / capital;
+  const min_ticket = Math.ceil(gas / Math.max(odds * perDollar, 1e-12) / 100) * 100;
+
+  return { verdict, why, net, moic, breakeven, min_ticket };
 }
 
 /** The evidence every row carries, computed once per build. */
@@ -211,6 +217,7 @@ export function buildSignals(snapshot: Snapshot, rows: RadarRow[]): Signals {
       rank_p50: Math.max(1, Math.round(quantile(ranks, 0.5))),
       rank_p90: Math.max(1, Math.round(quantile(ranks, 0.9))),
       verdict: v.verdict,
+      min_ticket_usd: v.min_ticket,
       verdict_why: v.why,
       moic: round2(v.moic),
       breakeven: round4(Math.min(v.breakeven, 99)),
