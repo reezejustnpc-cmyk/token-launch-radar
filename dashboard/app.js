@@ -138,7 +138,8 @@
               '<b style="left:' + pct.toFixed(1) + '%"></b>' +
             '</div>' +
             '<div class="range">' + fmtUsd(r.value_low_usd) + '–' + fmtUsd(r.value_high_usd) + '</div></td>' +
-          '<td class="c-num dim">' + fmtMult(r.category_multiple) + '</td>' +
+          '<td class="c-num dim">' + fmtMult(r.category_multiple) +
+            '<div class="n">n=' + r.category_sample + '</div></td>' +
         '</tr>';
     }
     tbody.innerHTML = html || '<tr><td colspan="7" class="dim" style="padding:18px">No protocol matches these filters.</td></tr>';

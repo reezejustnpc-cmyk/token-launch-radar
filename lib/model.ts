@@ -168,6 +168,8 @@ export interface RadarRow {
   category_multiple: number;
   category_multiple_low: number;
   category_multiple_high: number;
+  /** How many trading protocols the category's multiple was measured from. */
+  category_sample: number;
   growth_multiplier: number;
   maturity_multiplier: number;
   breadth_multiplier: number;
@@ -605,6 +607,7 @@ export function radarRow(row: BoardRow): RadarRow {
     category_multiple: row.model.category_multiple,
     category_multiple_low: row.model.category_multiple_low,
     category_multiple_high: row.model.category_multiple_high,
+    category_sample: row.model.category_sample,
     plan: row.plan,
     growth_multiplier: row.model.growth_multiplier,
     maturity_multiplier: row.model.maturity_multiplier,

@@ -202,6 +202,7 @@ td.c-num { font-family: var(--mono); font-size: 12.5px; white-space: nowrap; }
 }
 .band > i { position: absolute; top: 0; bottom: 0; border-radius: 3px; background: rgba(79, 227, 193, 0.34); }
 .band > b { position: absolute; top: -2px; bottom: -2px; width: 2px; margin-left: -1px; background: var(--amber); border-radius: 1px; }
+.n { font-size: 9.5px; color: var(--ink4, var(--ink3)); opacity: 0.7; margin-top: 2px; letter-spacing: 0.3px; }
 .range { margin-top: 3px; font-size: 10.5px; color: var(--ink3); letter-spacing: 0.2px; white-space: nowrap; }
 .planline {
   display: flex; flex-wrap: wrap; gap: 6px; margin: 12px 0 14px;
