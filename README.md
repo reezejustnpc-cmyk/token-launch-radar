@@ -1,0 +1,72 @@
+# Token Radar
+
+A dashboard that finds DeFi protocols without a token and ranks them by what their TVL would be
+worth if they issued one today, with a farm plan for each.
+
+Entry for make.fun's [token launch radar bounty](https://make.fun/c/token-radar-01) (competition
+"token-radar-01"). The program reads one sealed snapshot of DefiLlama protocols, writes a ranked
+board and the dashboard's data, and hands in the dashboard and its screenshots.
+
+## The claim
+
+A protocol with no token has a TVL the market has not priced. The radar asks what that TVL would be
+worth at the price the market already pays per dollar of TVL in the same business, and ranks every
+pre-token protocol by that number. It is a claim about price per dollar of TVL. It does not predict
+that a token is coming, or when.
+
+## The model
+
+```
+implied = TVL x learned category multiple x momentum x maturity x breadth
+```
+
+- **Learned category multiple.** Every protocol in the snapshot that already trades carries a market
+  cap and a TVL, so its realised multiple is `mcap / tvl`. `learnMultiples` takes the median of those
+  multiples per category, shrinks a thin category toward the snapshot-wide median, and clamps the
+  result to a sane band. No protocol is named anywhere in the model: the multiples come out of the
+  snapshot's own figures (128 trading protocols in this snapshot, 34 categories).
+- **Momentum.** The protocol's own 7-day TVL change, clamped and weighted.
+- **Maturity.** How long DefiLlama has tracked it with no token, from 0.90x to 1.10x over five years.
+- **Breadth.** Each extra chain adds 2.5%, up to four chains.
+
+Protocols whose token already trades are never ranked against ones that have not: they are shown in
+their own view with the market's own market cap, TVL and multiple.
+
+## What a run writes
+
+| File | What it is |
+| --- | --- |
+| `out/board.json` | The ranked board: 194 rows, each with `rank`, `implied_value_usd`, the model's arithmetic and `farm_steps` |
+| `out/data.js` | The dashboard's whole dataset as one script, no network |
+| `out/dashboard/` | `index.html`, `app.css`, `app.js`: the board, the detail view, the filters, the live-token view and the method |
+| `out/screenshots/` | The board, a protocol's detail and a filtered view |
+| `out/dossier.json` | The summary the judge reads, written by `buildDossier` from the vendored library |
+
+## Run it
+
+```bash
+mkdir -p out
+MAKEFUN_OUTPUT_DIR=out node main.ts --input ../input/snapshot.json
+python3 tools/selfcheck.py out
+```
+
+`main.ts` is Node 22, standard library only, no dependencies. `tools/selfcheck.py` reproduces the
+kit's seven gate rows against `out/` before an entry is submitted.
+
+## Files
+
+- `main.ts`: reads the snapshot, refuses to write a board the gate refuses, writes the outputs, copies the dashboard and screenshots, builds the dossier.
+- `lib/model.ts`: the model, with every constant and every adjustment it makes.
+- `dashboard/`: the page. Sortable columns, a category and chain filter, a search box, deep links (`#/p/<slug>`, `#/q/<text>`), a detail panel that shows the value's waterfall and the farm plan, and a method tab that lists the learned multiple for every category.
+- `vendor/makefun-board.ts`: the kit's `buildDossier`, unmodified.
+- `tools/selfcheck.py`: the gate, locally.
+
+## Screenshots
+
+- `screenshots/board.png`: the ranked board with the top protocol's value waterfall in the side panel.
+- `screenshots/detail.png`: one protocol's detail, with the plan's steps and their cost and time.
+- `screenshots/filtered.png`: the board filtered to RWA, with the count of matching rows.
+
+## Licence
+
+MIT. See `LICENSE`.

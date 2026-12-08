@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Token Radar: pre-token protocols ranked by the multiple the market already pays</title>
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<a class="skip" href="#board">Skip to the board</a>
+
+<header class="top">
+  <div class="brand">
+    <span class="mark" aria-hidden="true">◈</span>
+    <span class="brandtext">
+      <strong>Token Radar</strong>
+      <span class="sub" id="asof">reading the snapshot</span>
+    </span>
+  </div>
+  <nav class="tabs" role="tablist" aria-label="Views">
+    <button class="tab is-on" role="tab" aria-selected="true" data-tab="pre-token">Pre-token radar</button>
+    <button class="tab" role="tab" aria-selected="false" data-tab="live">Already trading</button>
+    <button class="tab" role="tab" aria-selected="false" data-tab="method">Method</button>
+  </nav>
+  <div class="search">
+    <label class="sr" for="q">Filter by name, slug, category or chain</label>
+    <input id="q" type="search" placeholder="Filter name, slug, category, chain" autocomplete="off" spellcheck="false">
+  </div>
+</header>
+
+<main id="board" tabindex="-1" aria-busy="true">
+  <section class="stats" id="stats" aria-label="Snapshot at a glance"></section>
+
+  <section class="view" id="view-pre-token">
+    <div class="controls" id="controls">
+      <label class="field">
+        <span>Category</span>
+        <select id="f-category"><option value="all">All categories</option></select>
+      </label>
+      <label class="field">
+        <span>Chain</span>
+        <select id="f-chain"><option value="all">All chains</option></select>
+      </label>
+      <label class="field">
+        <span>Sort</span>
+        <select id="f-sort">
+          <option value="implied">Implied value</option>
+          <option value="tvl">TVL</option>
+          <option value="growth">7d growth</option>
+          <option value="age">Time without a token</option>
+          <option value="multiple">Category multiple</option>
+        </select>
+      </label>
+      <label class="check"><input type="checkbox" id="f-watch"> <span>Watchlist only</span></label>
+      <span class="count" id="count"></span>
+    </div>
+
+    <div class="split">
+      <div class="tablewrap">
+        <table class="board" id="table">
+          <thead>
+            <tr>
+              <th class="c-rank" scope="col">#</th>
+              <th class="c-name" scope="col">Protocol</th>
+              <th class="c-num" scope="col" data-sort="tvl">TVL</th>
+              <th class="c-num" scope="col" data-sort="growth">7d</th>
+              <th class="c-num" scope="col" data-sort="age">No token</th>
+              <th class="c-num" scope="col" data-sort="implied">Implied value</th>
+              <th class="c-num" scope="col" data-sort="multiple">Multiple</th>
+            </tr>
+          </thead>
+          <tbody id="rows"></tbody>
+        </table>
+      </div>
+      <aside class="detail" id="detail" aria-live="polite">
+        <p class="empty">Pick a protocol to see how its value is built and the steps to farm it.</p>
+      </aside>
+    </div>
+  </section>
+
+  <section class="view" id="view-live" hidden>
+    <p class="lead" id="live-lead"></p>
+    <div class="tablewrap">
+      <table class="board" id="live-table">
+        <thead>
+          <tr>
+            <th class="c-rank" scope="col">#</th>
+            <th class="c-name" scope="col">Protocol</th>
+            <th class="c-num" scope="col">Market cap</th>
+            <th class="c-num" scope="col">TVL</th>
+            <th class="c-num" scope="col">mcap / TVL</th>
+            <th class="c-num" scope="col">7d</th>
+          </tr>
+        </thead>
+        <tbody id="live-rows"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="view" id="view-method" hidden>
+    <div class="method" id="method"></div>
+  </section>
+</main>
+
+<script src="../data.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
