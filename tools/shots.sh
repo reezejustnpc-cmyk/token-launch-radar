@@ -11,7 +11,7 @@ mkdir -p "$TMP"
 
 shot() { # name width height hash
   local name="$1" w="$2" h="$3" hash="$4"
-  "$CHROME" --headless=new --no-sandbox --disable-gpu --hide-scrollbars \
+  "$CHROME" --headless=new --no-sandbox --disable-gpu --allow-file-access-from-files --hide-scrollbars \
     --force-device-scale-factor=1 --window-size="$w,$h" --virtual-time-budget=3000 \
     --screenshot="$TMP/$name.png" "file://$OUT/dashboard/index.html$hash" >/dev/null 2>&1
 }
@@ -20,17 +20,17 @@ shot() { # name width height hash
 # the claim, the held-out numbers and a slice of the live board rather than a stat band.
 shotdoc() { # name width height file
   local name="$1" w="$2" h="$3" file="$4"
-  "$CHROME" --headless=new --no-sandbox --disable-gpu --hide-scrollbars \
+  "$CHROME" --headless=new --no-sandbox --disable-gpu --allow-file-access-from-files --hide-scrollbars \
     --force-device-scale-factor=1 --window-size="$w,$h" --virtual-time-budget=3000 \
     --screenshot="$TMP/$name.png" "file://$file" >/dev/null 2>&1
 }
 
 shotdoc page-proof 1024 1024 "$ROOT/tools/cover.html"
-shot board 1440 900 ""
+shot board 1280 900 ""
 # The sheet is taller than the board's fold, so the detail shot runs long enough to hold the whole
 # panel: value, odds, cost to farm, the steps and the comparables.
-shot detail 1440 1340 "#/p/steakhouse-financial"
-shot filtered 1440 900 "#/q/lending"
+shot detail 1280 1200 "#/p/steakhouse-financial"
+shot filtered 1280 900 "?sort=tvl#/q/lending"
 
 # The hand-in copies screenshots/ into out/, so the source tree holds the images that ship.
 DEST="$ROOT/screenshots"

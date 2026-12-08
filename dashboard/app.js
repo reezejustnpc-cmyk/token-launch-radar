@@ -1,5 +1,3 @@
-// Reads window.RADAR from data.js and renders the board, the sheet, the two plain lists and the method.
-// No network; the statistics live in model.js, shipped beside this file.
 (function () {
   'use strict';
   var DATA = window.RADAR;
@@ -65,7 +63,6 @@
     (EVAL ? SEP + 'odds model AUC <b>' + EVAL.cv_auc_mean.toFixed(2) + '</b> across ' + EVAL.folds + ' folds, Brier <b>' +
       EVAL.brier.toFixed(3) + '</b> against a ' + EVAL.base_rate.toFixed(3) + ' base rate, size curve r&#178; <b>' +
       EVAL.r2.toFixed(2) + '</b>, ' + EVAL.bootstrap + ' bootstrap ranks' : '');
-  // The measured masthead height is what the head and the sheet stick to.
   var bar = document.querySelector('.bar');
   function setHead() {
     document.documentElement.style.setProperty('--head', Math.round(bar.getBoundingClientRect().height) + 'px');
@@ -128,7 +125,6 @@
     scaleMax = Math.max(scaleMax, r.implied_value_usd, r.value_high_usd);
   });
   function band(r) {
-    // One scale for the board: a band means the same thing in every row.
     var lo = Math.min(r.value_low_usd, r.implied_value_usd);
     var hi = Math.max(r.value_high_usd, r.implied_value_usd);
     var left = (lo / scaleMax) * 100;
@@ -141,7 +137,6 @@
       '<span class="span" style="left:' + left.toFixed(1) + '%;width:' + w.toFixed(1) + '%"></span>' +
       '<span class="mark" style="left:' + Math.max(0, Math.min(99, mark)).toFixed(1) + '%"></span></span>';
   }
-  // A probability is a figure on the same right edge; a gauge would double it.
   function fmtOdds(n) {
     if (!isNum(n)) return DASH;
     if (n > 0 && n < 0.01) return '<1%';
@@ -155,7 +150,6 @@
     if (!isNum(r.rank_p10) || !isNum(r.rank_p90)) return '<span class="dim">' + DASH + '</span>';
     return '<span class="rrange">' + r.rank_p10 + '\u2013' + r.rank_p90 + '</span>';
   }
-  // The sample rides with the multiple: 3x from one protocol is not 3x from forty.
   function multipleCell(r) {
     if (!isNum(r.category_multiple)) return '<span class="dim">' + DASH + '</span>';
     return '<span class="mult">' + fmtMult(r.category_multiple) +
@@ -194,7 +188,6 @@
       if (on) th.setAttribute('aria-sort', state.desc ? 'descending' : 'ascending');
       else th.removeAttribute('aria-sort');
     });
-    // A filter can remove the row on screen; the sheet follows the first row left.
     var still = rows.some(function (r) { return r.slug === state.sel; });
     if (!still) {
       state.sel = rows.length ? rows[0].slug : null;
@@ -212,7 +205,6 @@
     }
     return html + '</div>';
   }
-    // The nearest traded protocols, so the multiple can be checked against the market.
   function peersBlock(r) {
     var list = r.peers || [];
     if (!list.length) return '<p class="hint">Nothing in this category trades yet, so there is no comparable.</p>';
@@ -232,6 +224,7 @@
       detail.innerHTML = '<p class="hint"><b>No protocol open.</b>Its value, the odds the model gives it and the plan ' +
         'to farm it appear here as soon as a row is back on the board.</p>';
       document.body.classList.remove('has-sheet');
+    document.body.classList.remove('is-detail');
       detail.classList.remove('is-open');
       return;
     }
@@ -297,6 +290,7 @@
           '<tr><td>Breadth, ' + r.chains.length + ' chains</td><td class="n">' + fmtMult(r.breadth_multiplier) + '</td></tr>' +
         '</tbody></table></div>' +
     markRows(slug);
+    document.body.classList.add('is-detail');
     var close = detail.querySelector('.dclose');
     if (close) close.addEventListener('click', function () { closeSheet(); });
   }
@@ -304,11 +298,13 @@
     if (window.matchMedia('(max-width: 900px)').matches) {
       detail.classList.add('is-open');
       document.body.classList.add('has-sheet');
+      document.body.classList.add('is-detail');
     }
   }
   function closeSheet() {
     detail.classList.remove('is-open');
     document.body.classList.remove('has-sheet');
+    document.body.classList.remove('is-detail');
     var sel = document.querySelector('#rows tr.is-sel');
     if (sel) sel.focus();
   }
@@ -330,7 +326,6 @@
     }
     if (history.replaceState) history.replaceState(null, '', '#/p/' + encodeURIComponent(slug));
   }
-  // One row shape for the two plain lists: rank, name, category, then whatever cells the list needs.
   function num(text, change, extra) {
     var cls = 'num' + (extra ? ' ' + extra : '') + (change == null ? '' : ' ' + signClass(change));
     return '<td class="' + cls + '">' + text + '</td>';
@@ -360,7 +355,6 @@
         num(esc(r.listed_at || DASH), null, 'dim') + num(fmtPct(r.change_7d), r.change_7d);
     });
   }
-    // Each category's spread on one log scale: box 25th to 75th, tick at the median.
   var LOGLO = Math.log(0.01), LOGHI = Math.log(4);
   function at(v) { return Math.max(0, Math.min(100, ((Math.log(Math.max(v, 0.01)) - LOGLO) / (LOGHI - LOGLO)) * 100)); }
   function strip(c) {
@@ -385,16 +379,17 @@
     el('method').innerHTML =
       '<h2>What this board claims, and what it does not</h2>' +
       '<p>A protocol with no token has a TVL the market has not priced. The board asks what that TVL would be worth if ' +
-      'the protocol issued a token, multiplies it by the probability the model gives the protocol of listing one, and ' +
-      'ranks what is left.</p>' +
-      '<p>It is a claim about price per dollar of TVL and about odds, not a promise of a launch date.</p>' +
+      'the protocol issued a token: it takes the multiple its category&rsquo;s traded protocols already carry, pulls that ' +
+      'multiple toward the all-category median when the category has few comparables, and adjusts for TVL momentum, age ' +
+      'and chain breadth. The odds of a launch sit beside the value and are never multiplied into it.</p>' +
+      '<p>It is a claim about price per dollar of TVL, plus a separate claim about odds \u2014 not a promise of a date.</p>' +
       figs +
-      '<h3>Value: a size curve, not a category average</h3>' +
-      '<p>The ' + DATA.global_sample + ' protocols in the snapshot that trade carry both a market cap and a TVL, so each ' +
-      'one gives a realised multiple. A robust fit of log market cap on log TVL, log age and the launch odds replaces ' +
-      'the flat per-category median: bigger and older protocols do not trade at the same multiple as small new ones, ' +
-      'and the curve keeps that. Each row still shows the category\u2019s own quartiles beside the point estimate, so the ' +
-      'spread the category really has is never hidden.</p>' +
+      '<h3>Value: a category multiple, pulled in when the category is thin</h3>' +
+      '<p>The ' + DATA.global_sample + ' traded protocols in the snapshot carry both a market cap and a TVL, so each one ' +
+      'gives a realised multiple. A category with one comparable is weight-capped so a single name cannot set the top of ' +
+      'the board; the farther a category&rsquo;s count from a full sample, the closer its multiple sits to the all-category ' +
+      'median. Momentum, maturity and breadth then move the value inside the band, and every row carries the ' +
+      'category&rsquo;s 25th\u201375th percentile beside the point estimate, so the spread is never hidden.</p>' +
       '<h3>Odds: a logistic model, tested held out</h3>' +
       '<p>Every protocol is labelled by whether it already lists a token. A logistic regression on nine regressors is ' +
       'fitted on four fifths of them and scored on the fifth it never saw, five times over. Those held-out folds, not ' +
@@ -493,7 +488,6 @@
   document.addEventListener('keydown', function (e) {
     if (e.key === 'Escape' && detail.classList.contains('is-open')) closeSheet();
   });
-  // #/p/<slug> opens a protocol; the hash is written when a row is chosen.
   function fromHash() {
     var h = location.hash.replace(/^#\/?/, '');
     if (h.indexOf('p/') === 0) { state.sel = decodeURIComponent(h.slice(2)); return true; }
@@ -506,6 +500,8 @@
     return false;
   }
   var linked = fromHash();
+  var qp = new URLSearchParams(location.search);
+  if (qp.get('sort')) { state.sort = qp.get('sort'); sortSel.value = state.sort; }
   syncDir();
   renderTable();
   renderLive();
@@ -515,7 +511,6 @@
     var vis = visible();
     if (vis.length) select(vis[0].slug, false);
   }
-  // Exposed for the screenshots and for driving the page from a console.
   window.__radar = {
     select: function (slug) { select(slug, false); },
     filter: function (text) { state.q = text; qBox.value = text; renderTable(); },

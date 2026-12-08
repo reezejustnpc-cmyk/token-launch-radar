@@ -399,3 +399,11 @@ font-size:11px;
 .board tbody td.c-verdict::before { content:"multiple "; color:var(--ink-3); font-size:11px; }
 .dvalue .fig { font-size:26px; }
 }
+
+/* The protocol page: the table steps aside and the sheet becomes the page. */
+body.is-detail .board-grid{grid-template-columns:minmax(0,1fr)}
+body.is-detail .tablewrap{display:none}
+body.is-detail .sheet{position:static;max-height:none;overflow:visible;max-width:840px;margin:0 auto;padding:30px 0 48px;border-left:0}
+body.is-detail .dvalue .big{font-size:54px}
+body.is-detail .dkpis{grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}
+.livecheck{color:var(--ink-3)}

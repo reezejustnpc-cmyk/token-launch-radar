@@ -127,5 +127,24 @@
 </main>
 <script src="../data.js"></script>
 <script src="app.js"></script>
+<script type="module">
+// model.js is not decoration: one row is recomputed in this browser on load, from
+// the same exported functions the offline run used, and printed in the strip above.
+import { farmEconomics } from './model.js';
+try {
+  var r = window.RADAR.rows[0], a = r.plan_summary || {};
+  var e = farmEconomics(r, { capital_usd: a.capital_usd, gas_usd: a.gas_usd });
+  var s = document.getElementById('snapshot');
+  if (s) s.insertAdjacentHTML('beforeend',
+    ' <span class="livecheck">\u00b7 recomputed in this browser: net ' + e.verdict +
+    ', MOIC ' + e.moic.toFixed(2) + ' on $' + a.capital_usd + '</span>');
+  // The accounting, recomputed from the data the page holds, never typed by hand.
+  var D = window.RADAR, n = D.model_eval.protocols;
+  s.insertAdjacentHTML('beforeend', ' <span class="livecheck">\u00b7 ' + n + ' protocols = ' +
+    D.board_size + ' ranked + ' + D.live_size + ' already trading + ' + D.unpriced.length + ' unpriced + ' +
+    (n - D.board_size - D.live_size - D.unpriced.length) + ' under the $50M floor</span>');
+} catch (err) { /* the strip is decoration; the board still renders */ }
+</script>
+
 </body>
 </html>
