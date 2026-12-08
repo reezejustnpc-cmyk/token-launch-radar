@@ -203,6 +203,15 @@ td.c-num { font-family: var(--mono); font-size: 12.5px; white-space: nowrap; }
 .band > i { position: absolute; top: 0; bottom: 0; border-radius: 3px; background: rgba(79, 227, 193, 0.34); }
 .band > b { position: absolute; top: -2px; bottom: -2px; width: 2px; margin-left: -1px; background: var(--amber); border-radius: 1px; }
 .range { margin-top: 3px; font-size: 10.5px; color: var(--ink3); letter-spacing: 0.2px; white-space: nowrap; }
+.planline {
+  display: flex; flex-wrap: wrap; gap: 6px; margin: 12px 0 14px;
+}
+.pl {
+  font-size: 11px; letter-spacing: 0.2px; color: var(--ink3);
+  border: 1px solid var(--line); border-radius: 999px; padding: 3px 9px;
+  background: rgba(255, 255, 255, 0.02); white-space: nowrap;
+}
+.pl > b { color: var(--ink); font-weight: 600; font-variant-numeric: tabular-nums; }
 .bandnote { margin-top: 10px; font-size: 12px; line-height: 1.5; color: var(--ink3); }
 .bandnote strong { color: var(--ink); font-weight: 600; }
 

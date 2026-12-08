@@ -195,6 +195,13 @@
           '<strong>' + fmtUsd(r.value_low_usd) + '</strong> and <strong>' + fmtUsd(r.value_high_usd) + '</strong>' +
           ' (' + fmtMult(r.category_multiple_low) + ' to ' + fmtMult(r.category_multiple_high) + ', ' +
           (r.category || 'Uncategorised') + ').</div></div>' +
+      '<div class="planline">' +
+        '<span class="pl"><b>' + fmtUsd(r.plan_summary.capital_usd) + '</b> capital</span>' +
+        '<span class="pl"><b>' + fmtUsd(r.plan_summary.gas_usd) + '</b> gas</span>' +
+        '<span class="pl"><b>' + r.plan_summary.hold_days + ' days</b> held</span>' +
+        '<span class="pl"><b>' + r.plan_summary.weekly_minutes + ' min</b> a week</span>' +
+        '<span class="pl"><b>' + fmtUsd(r.plan_summary.exit_target_usd) + '</b> exit target</span>' +
+      '</div>' +
       '<div class="waterfall">' +
         wrow('TVL today', '', fmtUsd(r.tvl_usd)) +
         wrow('Learned multiple, ' + (r.category || 'Uncategorised'), fmtMult(r.category_multiple), fmtUsd(r.tvl_usd * r.category_multiple)) +

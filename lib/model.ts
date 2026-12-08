@@ -133,6 +133,21 @@ export interface BoardRow {
   };
   farm_steps: string[];
   plan: FarmStep[];
+  /** What the plan costs to run, in one place: capital, gas, the hold window and the exit target. */
+  plan_summary: PlanSummary;
+}
+
+/** The plan's numbers, so a reader can size the position without adding anything up. */
+export interface PlanSummary {
+  capital_usd: number;
+  gas_usd: number;
+  hold_days: number;
+  weekly_minutes: number;
+  /** The value the plan exits at: a third of the band's low end, below any optimistic read. */
+  exit_target_usd: number;
+  /** The value the band says the token would be worth at its category's median multiple. */
+  band_low_usd: number;
+  band_high_usd: number;
 }
 
 /** The dashboard's compact view of one row. */
@@ -157,6 +172,7 @@ export interface RadarRow {
   maturity_multiplier: number;
   breadth_multiplier: number;
   plan: FarmStep[];
+  plan_summary: PlanSummary;
 }
 
 /** A live-token protocol: it already trades, so the board shows the market's own value beside its TVL. */
@@ -398,7 +414,7 @@ export function buildBoard(snapshot: Snapshot, model: ModelConstants = MODEL): B
   const scored = [...chosen.values()].map((p) => ({ p, ...impliedValue(p, snapshot.as_of, model, learned) }));
   scored.sort((a, b) => b.implied - a.implied || (a.p.slug < b.p.slug ? -1 : a.p.slug > b.p.slug ? 1 : 0));
   return scored.map((s, i) => {
-    const steps = farmSteps(s.p, s.age);
+    const steps = farmSteps(s.p, s.age, s.impliedLow, s.impliedHigh);
     return ({
     rank: i + 1,
     slug: s.p.slug,
@@ -430,6 +446,7 @@ export function buildBoard(snapshot: Snapshot, model: ModelConstants = MODEL): B
     },
     farm_steps: steps.map(stepText),
     plan: steps,
+    plan_summary: planSummary(s.p, s.age, s.impliedLow, s.impliedHigh),
   });
   });
 }
@@ -483,7 +500,27 @@ function actionFor(p: SnapshotProtocol, capital: number, chain: string): string 
  * A protocol's farm plan: six steps, each an action with a cost and a time, derived from the
  * protocol's own record (category, chains, TVL, age) and never from a hand-written list of names.
  */
-export function farmSteps(p: SnapshotProtocol, age: number | null): FarmStep[] {
+/** The plan's numbers from the protocol and its value band: what it costs and where it exits. */
+export function planSummary(p: SnapshotProtocol, age: number | null, low: number, high: number): PlanSummary {
+  const capital = capitalFor(p);
+  const gas = capital >= 150 ? 8 : 4;
+  return {
+    capital_usd: capital,
+    gas_usd: gas,
+    hold_days: holdDaysFor(age),
+    weekly_minutes: 10,
+    exit_target_usd: Math.max(1, Math.round(low / 3)),
+    band_low_usd: low,
+    band_high_usd: high,
+  };
+}
+
+/** `usd` in whole dollars with thousands separators, for prose inside a plan step. */
+function usdWords(usd: number): string {
+  return `$${Math.round(usd).toLocaleString('en-US')}`;
+}
+
+export function farmSteps(p: SnapshotProtocol, age: number | null, low: number, high: number): FarmStep[] {
   const chain = chainOf(p);
   const capital = capitalFor(p);
   const hold = holdDaysFor(age);
@@ -519,6 +556,11 @@ export function farmSteps(p: SnapshotProtocol, age: number | null): FarmStep[] {
       text: `Write the wallet, the dates and every transaction in a farm log so you can repeat the position or unwind it.`,
       cost: 'nothing but the log',
       time: '5 minutes',
+    },
+    {
+      text: `Set the exit before you deposit: the model's band values this protocol at ${usdWords(low)} to ${usdWords(high)}, so plan to sell a third of any allocation at ${usdWords(low / 3)} of fully diluted value and keep the rest for ${hold} days past the claim.`,
+      cost: 'no cost to decide it now, and it is the only step that decides whether the farm pays',
+      time: '10 minutes once, then it runs itself',
     },
   ];
 }
@@ -567,6 +609,7 @@ export function radarRow(row: BoardRow): RadarRow {
     growth_multiplier: row.model.growth_multiplier,
     maturity_multiplier: row.model.maturity_multiplier,
     breadth_multiplier: row.model.breadth_multiplier,
+    plan_summary: row.plan_summary,
   };
 }
 

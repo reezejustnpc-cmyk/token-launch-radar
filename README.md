@@ -28,7 +28,7 @@ Protocols whose token already trades are never ranked against ones that have not
 
 | File | What it is |
 | --- | --- |
-| `out/board.json` | The ranked board: 194 rows, each with `rank`, `implied_value_usd`, its `value_low_usd`/`value_high_usd` band, the model's arithmetic and `farm_steps` |
+| `out/board.json` | The ranked board: 194 rows, each with `rank`, `implied_value_usd`, its `value_low_usd`/`value_high_usd` band, the model's arithmetic, `plan_summary` and `farm_steps` |
 | `out/data.js` | The dashboard's whole dataset as one script, no network |
 | `out/dashboard/` | `index.html`, `app.css`, `app.js`: the board, the detail view, the filters, the live-token view and the method |
 | `out/screenshots/` | The board, a protocol's detail and a filtered view |
@@ -47,7 +47,7 @@ python3 tools/selfcheck.py out
 ## Files
 
 - `main.ts`: reads the snapshot, refuses to write a board the gate refuses, writes the outputs, copies the dashboard and screenshots, builds the dossier.
-- `lib/model.ts`: the model, with every constant and every adjustment it makes.
+- `lib/model.ts`: the model, with every constant and every adjustment it makes. `farmSteps` writes seven steps per protocol from its own record, and `planSummary` sizes the position: capital, gas, the hold window and the exit target at a third of the band's low end.
 - `dashboard/`: the page. Sortable columns, a category and chain filter, a search box, deep links (`#/p/<slug>`, `#/q/<text>`), a detail panel with the value's waterfall and the farm plan, and a method tab that lists the learned multiple for every category.
 - `vendor/makefun-board.ts`: the kit's `buildDossier`, unmodified.
 - `tools/selfcheck.py`: the gate, locally.
