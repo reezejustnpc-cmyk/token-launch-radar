@@ -27,7 +27,7 @@ shotdoc() { # name width height file
 
 shotdoc page-proof 1024 1024 "$ROOT/tools/cover.html"
 shot board 1440 900 ""
-shot detail 1440 1000 "#/p/steakhouse-financial"
+shot detail 1440 1200 "#/p/steakhouse-financial"
 shot filtered 1440 900 "#/q/lending"
 
 # The hand-in copies screenshots/ into out/, so the source tree holds the images that ship.

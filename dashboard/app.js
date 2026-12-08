@@ -291,6 +291,7 @@
         ['TVL today', fmtUsd(r.tvl_usd)]
       ]) +
       '<div class="dsec"><h3>What it costs to farm</h3><ul class="plan">' + chips + '</ul></div>' +
+      '<div class="dsec"><h3>Steps</h3><ol class="steps">' + steps + '</ol></div>' +
       '<div class="dsec"><h3>Comparables</h3>' + peersBlock(r) + '</div>' +
       '<div class="dsec"><h3>How the value is built</h3>' +
         '<table class="cattable"><tbody>' +
@@ -300,7 +301,6 @@
           '<tr><td>Maturity, ' + fmtAgeLong(r.age_days) + '</td><td class="n">' + fmtMult(r.maturity_multiplier) + '</td></tr>' +
           '<tr><td>Breadth, ' + r.chains.length + ' chains</td><td class="n">' + fmtMult(r.breadth_multiplier) + '</td></tr>' +
         '</tbody></table></div>' +
-      '<div class="dsec"><h3>Steps</h3><ol class="steps">' + steps + '</ol></div>';
     document.querySelectorAll('#rows tr').forEach(function (tr) {
       tr.classList.toggle('is-sel', tr.getAttribute('data-slug') === slug);
       tr.setAttribute('tabindex', tr.getAttribute('data-slug') === slug ? '0' : '-1');
