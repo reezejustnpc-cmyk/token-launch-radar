@@ -83,6 +83,8 @@ writeFileSync(join(out, 'data.js'), dataScript(radar));
 // The dashboard is copied fresh each run; the screenshots are checked by name and count here, so a
 // bad hand-in fails with a sentence rather than a scorer row.
 const dashboardFiles = copyDir(join(here, 'dashboard'), join(out, 'dashboard'));
+// Emptied first, so a run never hands in an image the last run left behind.
+freshDir(join(out, 'screenshots'));
 const shots = copyDir(join(here, 'screenshots'), join(out, 'screenshots'));
 
 if (dashboardFiles.length === 0) {

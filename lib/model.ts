@@ -332,10 +332,11 @@ export function learnMultiples(
     const prior = model.shrink_prior;
     const blended = (own * ratios.length + global * prior) / (ratios.length + prior);
     const multiple = clamp(measuredEnough ? own : blended, model.ratio_floor, model.ratio_ceiling);
-    // The band: the category's own quartiles, widened to hold the claimed multiple so a row's low is
-    // never above its high, and clamped the same way as the multiple itself.
-    const low = clamp(Math.min(quantile(ratios, 0.25), multiple), model.ratio_floor, model.ratio_ceiling);
-    const high = clamp(Math.max(quantile(ratios, 0.75), multiple), model.ratio_floor, model.ratio_ceiling);
+    // The band is the category's own quartiles and nothing else: widening it to hold the claimed
+    // multiple would draw a downside that the data does not support. When a row's multiple lands
+    // below its category's 25th percentile, the page says so instead of hiding the gap.
+    const low = clamp(quantile(ratios, 0.25), model.ratio_floor, model.ratio_ceiling);
+    const high = clamp(quantile(ratios, 0.75), model.ratio_floor, model.ratio_ceiling);
     byCategory.set(category, {
       category,
       multiple: round4(multiple),
@@ -385,9 +386,13 @@ export function impliedValue(
     Math.max(1, Math.round(protocol.tvl_usd * multiple * growthMult * maturityMult * breadthMult));
   const implied = at(ratio.multiple);
   // The band: the same arithmetic at the category's quartile multiples, so a reader sees how much of
-  // the claim rests on which protocols the category happens to hold.
-  const impliedLow = Math.min(at(ratio.low), implied);
-  const impliedHigh = Math.max(at(ratio.high), implied);
+  // the claim rests on which protocols the category happens to hold. It is not stretched to contain
+  // the point estimate: a row priced under its category's 25th percentile keeps that fact visible.
+  // A category with fewer than four trading protocols has no quartiles to speak of, so the band
+  // collapses onto the point estimate and the page says why, instead of drawing a spread that one
+  // observation cannot support.
+  const impliedLow = ratio.sample >= 4 ? at(ratio.low) : implied;
+  const impliedHigh = ratio.sample >= 4 ? at(ratio.high) : implied;
   return { implied, impliedLow, impliedHigh, ratio, growthPct, growthMult, maturityMult, breadthMult, age };
 }
 

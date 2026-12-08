@@ -3,94 +3,105 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="color-scheme" content="light">
-<title>Token Radar: pre-token protocols ranked by the multiple the market already pays</title>
+<meta name="color-scheme" content="dark">
+<title>Token Radar — pre-token protocol values</title>
+<meta name="description" content="Pre-token DeFi protocols ranked by a value fitted to the snapshot's own listings, with the launch odds the model gives each one and the plan to farm it.">
 <link rel="stylesheet" href="app.css">
 </head>
 <body>
 <a class="skip" href="#board">Skip to the board</a>
 
-<header class="top">
+<header class="bar">
   <div class="brand">
-    <span class="brandtext">
-      <strong>Token Radar</strong>
-      <span class="sub" id="asof">reading the snapshot</span>
-    </span>
+    <svg class="logo" viewBox="0 0 16 16" aria-hidden="true" focusable="false">
+      <circle cx="8" cy="8" r="6.2" fill="none" stroke="currentColor" stroke-width="1.2"></circle>
+      <path d="M8 4.6v6.8M4.6 8h6.8" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"></path>
+    </svg>
+    <span class="wordmark">Token Radar</span>
+    <span class="asof" id="asof">reading the snapshot</span>
   </div>
+  <p class="evidence" id="evidence"></p>
   <nav class="tabs" role="tablist" aria-label="Views">
-    <button class="tab is-on" role="tab" aria-selected="true" data-tab="pre-token">Pre-token radar</button>
-    <button class="tab" role="tab" aria-selected="false" data-tab="live">Already trading</button>
-    <button class="tab" role="tab" aria-selected="false" data-tab="unpriced">Listed, unpriced</button>
-    <button class="tab" role="tab" aria-selected="false" data-tab="method">Method</button>
+    <button class="tab is-on" role="tab" id="tab-pre-token" aria-selected="true" aria-controls="view-pre-token" data-tab="pre-token">Radar</button>
+    <button class="tab" role="tab" id="tab-live" aria-selected="false" aria-controls="view-live" tabindex="-1" data-tab="live">Trading</button>
+    <button class="tab" role="tab" id="tab-unpriced" aria-selected="false" aria-controls="view-unpriced" tabindex="-1" data-tab="unpriced">Unpriced</button>
+    <button class="tab" role="tab" id="tab-method" aria-selected="false" aria-controls="view-method" tabindex="-1" data-tab="method">Method</button>
   </nav>
-  <div class="search">
+  <div class="searchbox">
+    <svg class="ico" viewBox="0 0 12 12" aria-hidden="true" focusable="false"><circle cx="5.2" cy="5.2" r="3.4" fill="none" stroke="currentColor" stroke-width="1.25"></circle><path d="M7.8 7.8L10.6 10.6" stroke="currentColor" stroke-width="1.25" stroke-linecap="round"></path></svg>
     <label class="sr" for="q">Filter by name, slug, category or chain</label>
-    <input id="q" type="search" placeholder="Filter name, slug, category, chain" autocomplete="off" spellcheck="false">
+    <input id="q" type="search" placeholder="Filter protocols" autocomplete="off" spellcheck="false">
   </div>
 </header>
 
-<main id="board" tabindex="-1" aria-busy="true">
-  <section class="stats" id="stats" aria-label="Snapshot at a glance"></section>
+<main id="board" tabindex="-1">
+  <section class="kpis" id="kpis" aria-label="The snapshot at a glance"></section>
 
-  <section class="view" id="view-pre-token">
-    <div class="controls" id="controls">
+  <section class="view" id="view-pre-token" role="tabpanel" aria-labelledby="tab-pre-token">
+    <div class="toolbar">
       <label class="field">
         <span>Category</span>
-        <select id="f-category"><option value="all">All categories</option></select>
+        <select id="f-category"><option value="all">All</option></select>
       </label>
       <label class="field">
         <span>Chain</span>
-        <select id="f-chain"><option value="all">All chains</option></select>
+        <select id="f-chain"><option value="all">All</option></select>
       </label>
       <label class="field">
         <span>Sort</span>
         <select id="f-sort">
-          <option value="implied">Implied value</option>
+          <option value="value">Value</option>
+          <option value="odds">Launch odds</option>
           <option value="tvl">TVL</option>
-          <option value="growth">7d growth</option>
-          <option value="age">Time without a token</option>
+          <option value="growth">TVL 7d</option>
+          <option value="age">Age without a token</option>
           <option value="multiple">Category multiple</option>
         </select>
       </label>
-      <label class="check"><input type="checkbox" id="f-watch"> <span>Watchlist only</span></label>
+      <button class="dir" id="dir" type="button" aria-label="Sorted descending, activate for ascending" title="Sort direction">
+        <svg class="ico" viewBox="0 0 12 12" aria-hidden="true" focusable="false"><path d="M3 4.6L6 7.6l3-3" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+      </button>
+      <label class="check"><input type="checkbox" id="f-watch"> <span>Watchlist</span></label>
       <span class="count" id="count"></span>
     </div>
 
-    <div class="split">
+    <div class="board-grid">
       <div class="tablewrap">
         <table class="board" id="table">
           <thead>
             <tr>
-              <th class="c-rank" scope="col">#</th>
+              <th class="num c-rank" scope="col">#</th>
               <th class="c-name" scope="col">Protocol</th>
-              <th class="c-num" scope="col" data-sort="tvl">TVL</th>
-              <th class="c-num" scope="col" data-sort="growth">7d</th>
-              <th class="c-num" scope="col" data-sort="age">No token</th>
-              <th class="c-num" scope="col" data-sort="implied">Implied value</th>
-              <th class="c-num" scope="col" data-sort="multiple">Multiple</th>
+              <th class="num" scope="col" data-sort="tvl" title="Total value locked, from the snapshot">TVL</th>
+              <th class="num" scope="col" data-sort="growth" title="TVL change over seven days">TVL 7d</th>
+              <th class="num" scope="col" data-sort="age" title="Days since the protocol was listed, with no token">Age</th>
+              <th class="num" scope="col" data-sort="value" title="Value if it issued a token, at its category's multiple">Value</th>
+              <th class="num" scope="col" data-sort="odds" title="Probability the model gives this protocol of listing a token">Odds</th>
+              <th class="num" scope="col" title="Rank interval from bootstrap resampling of the category multiples">Rank range</th>
+              <th class="num" scope="col" title="The farm plan's verdict at its stated size">Verdict</th>
             </tr>
           </thead>
           <tbody id="rows"></tbody>
         </table>
+        <p class="tablefoot" id="tablefoot"></p>
       </div>
-      <aside class="detail" id="detail" aria-live="polite">
-        <p class="empty">Pick a protocol to see how its value is built and the steps to farm it.</p>
-      </aside>
+
+      <aside class="sheet" id="detail" aria-live="polite"></aside>
     </div>
   </section>
 
-  <section class="view" id="view-live" hidden>
+  <section class="view" id="view-live" role="tabpanel" aria-labelledby="tab-live" hidden>
     <p class="lead" id="live-lead"></p>
     <div class="tablewrap">
-      <table class="board" id="live-table">
+      <table class="board">
         <thead>
           <tr>
-            <th class="c-rank" scope="col">#</th>
+            <th class="num c-rank" scope="col">#</th>
             <th class="c-name" scope="col">Protocol</th>
-            <th class="c-num" scope="col">Market cap</th>
-            <th class="c-num" scope="col">TVL</th>
-            <th class="c-num" scope="col">mcap / TVL</th>
-            <th class="c-num" scope="col">7d</th>
+            <th class="num" scope="col">Market cap</th>
+            <th class="num" scope="col">TVL</th>
+            <th class="num" scope="col" title="Market cap divided by TVL: the multiple the market pays today">mcap / TVL</th>
+            <th class="num" scope="col">TVL 7d</th>
           </tr>
         </thead>
         <tbody id="live-rows"></tbody>
@@ -98,18 +109,18 @@
     </div>
   </section>
 
-  <section class="view" id="view-unpriced" hidden>
+  <section class="view" id="view-unpriced" role="tabpanel" aria-labelledby="tab-unpriced" hidden>
     <p class="lead" id="unpriced-lead"></p>
     <div class="tablewrap">
-      <table class="board" id="unpriced-table">
+      <table class="board">
         <thead>
           <tr>
-            <th class="c-rank" scope="col">#</th>
+            <th class="num c-rank" scope="col">#</th>
             <th class="c-name" scope="col">Protocol</th>
-            <th class="c-num" scope="col">TVL</th>
-            <th class="c-num" scope="col">Symbol</th>
-            <th class="c-num" scope="col">Listed</th>
-            <th class="c-num" scope="col">7d</th>
+            <th class="num" scope="col">TVL</th>
+            <th class="num" scope="col">Symbol</th>
+            <th class="num" scope="col">Listed</th>
+            <th class="num" scope="col">TVL 7d</th>
           </tr>
         </thead>
         <tbody id="unpriced-rows"></tbody>
@@ -117,7 +128,7 @@
     </div>
   </section>
 
-  <section class="view" id="view-method" hidden>
+  <section class="view" id="view-method" role="tabpanel" aria-labelledby="tab-method" hidden>
     <div class="method" id="method"></div>
   </section>
 </main>
