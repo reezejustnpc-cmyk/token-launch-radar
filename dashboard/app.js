@@ -523,6 +523,7 @@
   });
   function fromHash() {
     var h = location.hash.replace(/^#\/?/, '');
+    if (h === 'm') { setTab('method'); }
     if (h.indexOf('p/') === 0) { state.sel = decodeURIComponent(h.slice(2)); return true; }
     if (h.indexOf('q/') === 0) { state.q = decodeURIComponent(h.slice(2)); qBox.value = state.q; return false; }
     if (h.indexOf('c/') === 0) {

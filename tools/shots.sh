@@ -25,7 +25,6 @@ shotdoc() { # name width height file
     --screenshot="$TMP/$name.png" "file://$file" >/dev/null 2>&1
 }
 
-shotdoc page-proof 1024 1024 "$ROOT/tools/cover.html"
 shot board 1280 900 ""
 # The sheet is taller than the board's fold, so the detail shot runs long enough to hold the whole
 # panel: value, odds, cost to farm, the steps and the comparables.
@@ -36,15 +35,16 @@ shot filtered 1280 900 "?sort=tvl#/q/lending"
 DEST="$ROOT/screenshots"
 rm -rf "$DEST"
 mkdir -p "$DEST"
-mv "$TMP/page-proof.png" "$DEST/00-cover.png"
-mv "$TMP/board.png" "$DEST/board.png"
-mv "$TMP/detail.png" "$DEST/detail.png"
-mv "$TMP/filtered.png" "$DEST/filtered.png"
+# Three screens, three sources: the board page, a protocol route and a filtered route. Nothing here
+# is a mockup the dossier cannot back with code.
+mv "$TMP/board.png" "$DEST/00-board.png"
+mv "$TMP/detail.png" "$DEST/01-detail.png"
+mv "$TMP/filtered.png" "$DEST/02-filtered.png"
 rmdir "$TMP"
 
 # The cover is ink on one paper tone, so an adaptive palette holds every visible edge while keeping
 # the file small enough for the dossier, which embeds the four images under a 1.5 MB cap.
-python3 - "$DEST/00-cover.png" <<'PY' || true
+python3 - "$DEST/00-board.png" <<'PY' || true
 import sys
 try:
     from PIL import Image
