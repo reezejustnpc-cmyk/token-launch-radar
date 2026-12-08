@@ -105,6 +105,7 @@
     if (key === 'tvl') return r.tvl_usd;
     if (key === 'growth') return isNum(r.change_7d) ? r.change_7d : -Infinity;
     if (key === 'age') return isNum(r.age_days) ? r.age_days : -Infinity;
+    if (key === 'name') return (r.name || '').toLowerCase();
     if (key === 'multiple') return r.category_multiple;
     if (key === 'odds') return isNum(r.odds) ? r.odds : -Infinity;
     return r.implied_value_usd;
@@ -114,6 +115,10 @@
     var rows = DATA.rows.filter(function (r) { return matches(r, q); });
     rows.sort(function (a, b) {
       var av = keyOf(a, state.sort), bv = keyOf(b, state.sort);
+      if (typeof av === 'string' || typeof bv === 'string') {
+        var c = String(av).localeCompare(String(bv));
+        return c === 0 ? a.rank - b.rank : state.desc ? -c : c;
+      }
       if (av === bv) return a.rank - b.rank;
       if (!isFinite(av)) return 1;
       if (!isFinite(bv)) return -1;
@@ -190,8 +195,10 @@
       if (on) th.setAttribute('aria-sort', state.desc ? 'descending' : 'ascending');
       else th.removeAttribute('aria-sort');
     });
+    // A filter that hides the row on screen must not quietly swap the sheet for a different protocol:
+    // the reader keeps what they were reading, and the count line tells them it is out of the filter.
     var still = rows.some(function (r) { return r.slug === state.sel; });
-    if (!still) {
+    if (!still && !bySlug(state.sel)) {
       state.sel = rows.length ? rows[0].slug : null;
       renderDetail(state.sel);
     }
@@ -507,6 +514,8 @@
       el('view-' + t).hidden = t !== tab;
     });
     if (tab !== 'pre-token') closeSheet();
+    // The method page is a place people link to, so the address keeps saying so after a tab switch.
+    if (history.replaceState) history.replaceState(null, '', tab === 'method' ? '#/m' : location.pathname + location.search);
   }
   document.querySelectorAll('.tab').forEach(function (b) {
     b.addEventListener('click', function () { setTab(b.getAttribute('data-tab')); });
@@ -601,6 +610,11 @@
     // A wide screen has a sheet pane beside the board; a narrow one has an overlay, so it waits for a tap.
     if (vis.length && window.innerWidth >= 1024) select(vis[0].slug, false, false, false);
   }
+  window.addEventListener('hashchange', function () {
+    var wanted = fromHash();
+    renderTable();
+    if (wanted) renderDetail(state.sel, true);
+  });
   window.__radar = {
     select: function (slug, page) { select(slug, false, !!page, true); },
     filter: function (text) { state.q = text; qBox.value = text; renderTable(); },

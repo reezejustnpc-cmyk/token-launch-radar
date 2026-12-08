@@ -51,6 +51,7 @@
 <span>Sort</span>
 <select id="f-sort">
 <option value="value">Value</option>
+<option value="name">Name</option>
 <option value="odds">Launch odds</option>
 <option value="tvl">TVL</option>
 <option value="growth">TVL 7d</option>
@@ -70,7 +71,7 @@
 <thead>
 <tr>
 <th class="num c-rank" scope="col">#</th>
-<th class="c-name" scope="col">Protocol</th>
+<th class="c-name" scope="col" data-sort="name">Protocol</th>
 <th class="num" scope="col" data-sort="tvl">TVL</th>
 <th class="num" scope="col" data-sort="growth">TVL 7d</th>
 <th class="num" scope="col" data-sort="age">Age</th>
@@ -130,9 +131,8 @@
 <script src="app.js"></script>
 <script type="module">
 // model.js is not decoration: it is imported here and run over every row in the browser.
-import { FARM_ASSUMPTIONS, farmEconomics, impliedValue, minTicket } from './model.js';
+import { FARM_ASSUMPTIONS, farmEconomics, impliedValue } from './model.js';
 try {
-window.RADAR.rows.forEach(function (x) { x.min_ticket_usd = minTicket(x, x.odds, FARM_ASSUMPTIONS); });
 var vs = { farm: 0, watch: 0, skip: 0 };
 window.RADAR.rows.forEach(function (x) {
 var b = x.plan_summary || {};

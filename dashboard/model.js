@@ -211,13 +211,6 @@ export function impliedValue(r, categories, globalMedian) {
   const breadth = 1 + clamp(chains - 1, 0, m.breadth_max_chains) * m.breadth_weight;
   return Math.max(1, Math.round(num(r.tvl_usd, 0) * multiple * growth * maturity * breadth));
 }
-/** The ticket at which the claim repays the gas. */
-export function minTicket(r, odds, a) {
-  const gas = num(a && a.gas_usd, 8), value = Math.max(num(r.implied_value_usd, 1), 1);
-  const tvl = Math.max(num(r.tvl_usd, 1), 1), o = clamp(num(odds, 0), 0.0005, 1);
-  const perDollar = ((a && a.float_pct) || 0.12) * ((a && a.airdrop_share) || 0.35) * value / (tvl + 1);
-  return Math.ceil(gas / (o * perDollar) / 100) * 100;
-}
 export function bootstrapRanks(rows, samples, seed) {
   const list = Array.isArray(rows) ? rows : [];
   const reps = Math.max(1, Math.floor(num(samples, 200)));
