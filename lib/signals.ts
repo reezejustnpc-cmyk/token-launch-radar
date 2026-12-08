@@ -44,6 +44,8 @@ export interface Signals {
     size_n: number;
     positives: number;
     protocols: number;
+    /** The held-out AUC of each fold, in fold order: the evidence behind the mean. */
+    fold_auc: number[];
   } | null;
   bySlug: Map<string, {
     odds: number;
@@ -238,6 +240,7 @@ export function buildSignals(snapshot: Snapshot, rows: RadarRow[]): Signals {
     size_n: size === null ? 0 : size.n,
     positives: model.positives,
     protocols: snapshot.protocols.length,
+    fold_auc: model.cv.map((c) => round4(c.auc)),
   };
 
   return { model_eval, bySlug: out };

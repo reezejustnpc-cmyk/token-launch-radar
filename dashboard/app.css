@@ -355,6 +355,12 @@ tr.is-sel .pname { font-weight: 500; }
 .steps li { margin-bottom: 7px; font: 400 12px/1.55 var(--sans); color: var(--ink-2); }
 .steps li::marker { color: var(--ink-3); font-size: 11px; }
 
+/* The 25th-to-75th spread of realised multiples, one log scale for the whole table. */
+.cattable td.sp { width: 132px; padding-right: 0; }
+.box { position: relative; display: block; width: 118px; height: 9px; background: var(--band-2); }
+.box i { position: absolute; top: 0; bottom: 0; background: var(--rule-2); }
+.box b { position: absolute; top: -2px; bottom: -2px; width: 2px; background: var(--ink); }
+
 .method { max-width: 68ch; padding: 20px 0 40px; }
 .method h2 { margin: 0 0 12px; font: 600 19px/1.3 var(--sans); letter-spacing: -0.012em; }
 .method h3 { margin: 24px 0 8px; padding-top: 14px; border-top: 1px solid var(--rule); font: 500 12.5px/1.3 var(--sans); }

@@ -228,6 +228,7 @@ export interface RadarData {
     cv_auc_mean: number; cv_auc_sd: number; brier: number; base_rate: number;
     r2: number; rmse: number; r2_raw: number; folds: number; bootstrap: number;
     size_n: number; positives: number; protocols: number;
+    fold_auc?: number[];
   } | null;
 }
 

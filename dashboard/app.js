@@ -425,10 +425,21 @@
 
   /* ---------- method ---------- */
 
+  // Each category's own spread, on one log scale shared by the table: box from the 25th to the 75th
+  // percentile of realised multiples, tick at the median. A category whose box is wide is a category
+  // whose single multiple tells you little, and the table says so without a sentence.
+  var LOGLO = Math.log(0.01), LOGHI = Math.log(4);
+  function at(v) { return Math.max(0, Math.min(100, ((Math.log(Math.max(v, 0.01)) - LOGLO) / (LOGHI - LOGLO)) * 100)); }
+  function strip(c) {
+    var a = at(c.low), b = at(c.high);
+    return '<span class="box"><i style="left:' + a.toFixed(1) + '%;width:' + Math.max(1.5, b - a).toFixed(1) + '%"></i>' +
+      '<b style="left:' + at(c.multiple).toFixed(1) + '%"></b></span>';
+  }
+
   function renderMethod() {
     var rows = DATA.categories.slice(0, 24).map(function (c) {
       return '<tr><td>' + esc(c.category) + '</td><td class="n">' + c.multiple.toFixed(2) + 'x</td>' +
-        '<td class="n">' + c.sample + '</td><td>' + (c.measured ? 'measured' : 'shrunk to the snapshot median') + '</td></tr>';
+        '<td class="n">' + c.sample + '</td><td class="sp">' + strip(c) + '</td></tr>';
     }).join('');
 
     var figs = EVAL
@@ -455,19 +466,16 @@
       'and the curve keeps that. Each row still shows the category\u2019s own quartiles beside the point estimate, so the ' +
       'spread the category really has is never hidden.</p>' +
       '<h3>Odds: a logistic model, tested held out</h3>' +
-      '<p>Every protocol is labelled by whether it already lists a token. A logistic regression on log TVL, age, ' +
-      'seven-day growth, chain count and category size is fitted on four fifths of them and scored on the fifth it never ' +
-      'saw, five times over. The AUC and the Brier score above are those held-out folds, not the training fit.</p>' +
+      '<p>Every protocol is labelled by whether it already lists a token. A logistic regression on nine regressors is ' +
+      'fitted on four fifths of them and scored on the fifth it never saw, five times over. Those held-out folds, not ' +
+      'the training fit, produce the AUC above' +
+      (EVAL && EVAL.fold_auc ? ': ' + EVAL.fold_auc.map(function (a) { return a.toFixed(3); }).join(' \u00b7 ') : '') + '.</p>' +
       '<h3>Rank intervals</h3>' +
       '<p>Category multiples are resampled with a fixed seed; each row\u2019s value is recomputed on every resample and the ' +
       '10th and 90th percentile ranks are reported beside its rank. A row whose interval is wide is a row the data cannot ' +
       'place, and the board says so.</p>' +
-      '<h3>What it costs</h3>' +
-      '<p>The plan on each row is priced: capital, gas, the hold window and the exit target, with the verdict that follows ' +
-      'from them. The exit target is deliberately a fraction of the modelled value, so a plan is never presented at its ' +
-      'most optimistic read.</p>' +
       '<h3>What the market pays, by category</h3>' +
-      '<table class="cattable"><thead><tr><th>Category</th><th class="n">Multiple</th><th class="n">n</th><th>Source</th></tr></thead>' +
+      '<table class="cattable"><thead><tr><th>Category</th><th class="n">Multiple</th><th class="n">n</th><th>Spread, 25th\u201375th</th></tr></thead>' +
       '<tbody>' + rows + '</tbody></table>' +
       '<h3>What is left out</h3>' +
       '<p>A protocol that trades is never ranked against one that does not. Wrapped, staked, bridged and exchange-issued ' +
