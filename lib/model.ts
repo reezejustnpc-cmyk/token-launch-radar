@@ -234,6 +234,7 @@ export interface RadarData {
     fold_auc?: number[];
     /** Held-out AUC lost when each odds term is removed, so the reader can see what each one buys. */
     terms?: { f: string; d: number }[];
+    cal?: { p: number; o: number; n: number }[];
   } | null;
 }
 

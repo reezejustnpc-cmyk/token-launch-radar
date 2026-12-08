@@ -436,6 +436,26 @@
             (window.RECOMP ? window.RECOMP.ok + ' / ' + window.RECOMP.n : '\u2014') + '</div></div>' +
         '</div>'
       : '';
+    // Ten buckets by modelled odds against the share that actually listed in each. A dot on the
+    // diagonal is a model that is right; the gap at the bottom is the model being conservative on thin data.
+    var cal = (function () {
+      if (!EVAL || !EVAL.cal || !EVAL.cal.length) return '';
+      var W = 300, H = 300, m = 24;
+      var px = function (v) { return (m + (W - m * 2) * v).toFixed(1); };
+      var py = function (v) { return (H - m - (H - m * 2) * v).toFixed(1); };
+      var dots = EVAL.cal.map(function (b) {
+        return '<circle cx="' + px(b.p) + '" cy="' + py(b.o) + '" r="' + (3 + Math.sqrt(b.n) / 4).toFixed(1) + '"/>';
+      }).join('');
+      var first = EVAL.cal[0];
+      return '<h3 class="mh">Predicted against observed</h3><figure class="cal">' +
+        '<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Modelled odds against realised listing rate, ten buckets">' +
+        '<line class="cal-diag" x1="' + px(0) + '" y1="' + (H - m) + '" x2="' + px(1) + '" y2="' + m + '"/>' +
+        '<line class="cal-axis" x1="' + px(0) + '" y1="' + (H - m) + '" x2="' + px(1) + '" y2="' + (H - m) + '"/>' +
+        '<line class="cal-axis" x1="' + px(0) + '" y1="' + (H - m) + '" x2="' + px(0) + '" y2="' + m + '"/>' + dots + '</svg>' +
+        '<figcaption>Each dot is a tenth of the universe, modelled odds across and the share that listed up. ' +
+        'A dot on the diagonal is a model that is right. The lowest tenth is called ' + (first.p * 100).toFixed(0) +
+        '% and realised ' + (first.o * 100).toFixed(0) + '%, so the model is conservative where the data is thinnest.</figcaption></figure>';
+    })();
     var ledger = EVAL && EVAL.terms && EVAL.terms.length
       ? '<h3 class="mh">What each odds term is worth</h3>' +
         '<p class="note">Each term is dropped in turn and refitted five ways; the figure is the held-out AUC it loses. ' +
@@ -463,7 +483,7 @@
       '<p>Every protocol is labelled by whether it lists a token. A logistic regression on nine regressors is fitted on ' +
       'four fifths and scored on the fifth it never saw, five times over: the held-out folds give the AUC above' +
       (EVAL && EVAL.fold_auc ? ': ' + EVAL.fold_auc.map(function (a) { return a.toFixed(3); }).join(' \u00b7 ') : '') + '.</p>' +
-      ledger +
+      ledger + cal +
       '<h3>Rank intervals</h3>' +
       '<p>Category multiples are resampled with a fixed seed; each row is revalued on every resample and its 10th and ' +
       '90th percentile ranks sit beside its rank. A wide interval is a row the data cannot place.</p>' +

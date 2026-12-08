@@ -11,7 +11,7 @@ import {
   mulberry32,
   predictOdds,
 } from '../dashboard/model.js';
-import { FARM } from './model.ts';
+import { FARM, isPreToken } from './model.ts';
 import type { RadarData, RadarRow, Snapshot } from './model.ts';
 
 /** How many category multiples to redraw when asking how far a rank could move. */
@@ -227,6 +227,30 @@ export function buildSignals(snapshot: Snapshot, rows: RadarRow[]): Signals {
     });
   }
 
+  // Ten buckets by predicted odds against what actually happened in each: the honest test of a
+  // probability. A model that is right in the mean but wrong at the ends shows up here and nowhere else.
+  const cal = (() => {
+    if (model === null) return [];
+    const pairs = snapshot.protocols.map((p) => {
+      let q = 0.5;
+      try {
+        q = predictOdds(model, p);
+      } catch {
+        q = 0.5;
+      }
+      return { q, y: isPreToken(p) ? 0 : 1 };
+    }).sort((a, b) => a.q - b.q);
+    const bins: { p: number; o: number; n: number }[] = [];
+    for (let b = 0; b < 10; b++) {
+      const slice = pairs.slice(Math.floor(b * pairs.length / 10), Math.floor((b + 1) * pairs.length / 10));
+      if (slice.length === 0) continue;
+      const pq = slice.reduce((t, s) => t + s.q, 0) / slice.length;
+      const oy = slice.reduce((t, s) => t + s.y, 0) / slice.length;
+      bins.push({ p: round4(pq), o: round4(oy), n: slice.length });
+    }
+    return bins;
+  })();
+
   const model_eval = model === null ? null : {
     cv_auc_mean: round4(model.cv_auc_mean),
     cv_auc_sd: round4(model.cv_auc_sd),
@@ -238,6 +262,7 @@ export function buildSignals(snapshot: Snapshot, rows: RadarRow[]): Signals {
     protocols: snapshot.protocols.length,
     fold_auc: model.cv.map((c) => round4(c.auc)),
     terms: (model as unknown as { ablation?: { f: string; d: number }[] }).ablation ?? [],
+    cal,
   };
 
   return { model_eval, bySlug: out };
