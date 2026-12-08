@@ -87,6 +87,7 @@ writeFileSync(join(out, 'data.js'), dataScript(radar));
 
 // The dashboard is copied fresh each run; the screenshots are checked by name and count here, so a
 // bad hand-in fails with a sentence rather than a scorer row.
+freshDir(join(out, 'dashboard'));
 const dashboardFiles = copyDir(join(here, 'dashboard'), join(out, 'dashboard'));
 // Emptied first, so a run never hands in an image the last run left behind.
 freshDir(join(out, 'screenshots'));
@@ -108,10 +109,14 @@ if (shots.length < 3) {
 }
 
 // The dossier is written last and from /output alone, so the scorer rebuilds the same bytes.
-writeFileSync(
-  join(out, 'dossier.json'),
-  buildDossier(out, { text_max_bytes: TEXT_MAX_BYTES, screenshots: SCREENSHOT_CAPS, dashboard: DASHBOARD_CAPS }),
-);
+const dossier = buildDossier(out, { text_max_bytes: TEXT_MAX_BYTES, screenshots: SCREENSHOT_CAPS, dashboard: DASHBOARD_CAPS });
+// buildDossier hands back the canonical bytes; a truncated one scores nothing on the first criterion.
+const dossierText = Buffer.from(dossier).toString('utf8');
+if (dossierText.includes('[Cut at')) {
+  process.stderr.write('token radar: the dossier truncated. Free bytes before shipping.\n');
+  process.exit(1);
+}
+writeFileSync(join(out, 'dossier.json'), dossier);
 
 const top = board[0];
 process.stdout.write(

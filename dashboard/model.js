@@ -288,20 +288,10 @@ export function farmEconomics(row, assume) {
   const days = Math.max(num(a.hold_days, 0), 1), floatPct = clamp(num(a.float_pct, 0.12), 0.001, 1);
   const air = clamp(num(a.airdrop_share, 0), 0, 1), share = cap / (tvl + cap);
   const alloc = share * (floatPct * air) * num(row && row.implied_value_usd, fdv);
-  const exit = alloc * (1 + num(a.exit_drift, 0));
   const carry = cap * Math.max(num(a.capital_cost_apr, 0), 0) * (days / 365), be = gas + carry;
-  // Same definition as the row's stored moic: net of gas and carry, over the capital put up.
-  const net = alloc - gas - carry;
-  const moic = net / cap;
+  // The row's stored moic: net of gas and carry, over the capital put up. Same thresholds as the stored verdict.
+  const moic = (alloc - gas - carry) / cap;
   const breakeven = be / Math.max(alloc, 1e-9);
-  let verdict = 'skip';
-  let reason;
-  if (breakeven <= 0.1) { verdict = 'farm'; reason = `${usd(net)} net on ${usd(cap)}: the odds that repay it are ${(breakeven * 100).toFixed(1)}%`; }
-  else if (breakeven <= 0.5) { verdict = 'watch'; reason = `needs ${(breakeven * 100).toFixed(1)}% odds to repay, inside the plausible band`; }
-  else { reason = `${(breakeven * 100).toFixed(0)}% odds needed to repay ${usd(be)} of cost against a ${(odds * 100).toFixed(1)}% chance`; }
-  return {
-    capital_usd: cap, gas_usd: gas, hold_days: days, float_pct: floatPct,
-    expected_allocation_usd: alloc, breakeven_value_usd: be, moic, verdict, why: reason,
-    expected_fdv_usd: fdv, pool_share: share, risk_weighted_value_usd: exit, carry_usd: carry, breakeven_odds: breakeven,
-  };
+  const verdict = breakeven <= 0.1 ? 'farm' : breakeven <= 0.5 ? 'watch' : 'skip';
+  return { capital_usd: cap, gas_usd: gas, allocation_usd: alloc, cost_usd: be, moic, verdict, breakeven };
 }

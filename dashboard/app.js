@@ -28,7 +28,7 @@
   }
   function fmtPct(n) {
     if (!isNum(n)) return DASH;
-    return (n > 0 ? '+' : '') + n.toFixed(1) + '%';
+    return (n > 0 ? '+' : n < 0 ? '\u2212' : '') + Math.abs(n).toFixed(1) + '%';
   }
   function fmtAgeShort(days) {
     if (!isNum(days)) return DASH;
@@ -221,16 +221,16 @@
 
   // The multiplication, carried out in front of the reader: TVL, then each factor, then the value.
   function waterfall(r) {
-    var run = r.tvl_usd, rows = '<tr><td>TVL today</td><td class="n"></td><td class="n">' + fmtUsd(run) + '</td></tr>';
+    var run = r.tvl_usd, rows = '<tr><td>TVL today</td><td class="n dim">\u00b7</td><td class="n">' + fmtUsd(run) + '</td></tr>';
     [['Category multiple, n=' + r.category_sample, r.category_multiple],
      ['Momentum, ' + fmtPct(r.change_7d), r.growth_multiplier],
      ['Maturity, ' + fmtAgeLong(r.age_days), r.maturity_multiplier],
-     ['Breadth, ' + r.chains.length + ' chains', r.breadth_multiplier]].forEach(function (p) {
+     ['Breadth, ' + r.chains.length + (r.chains.length === 1 ? ' chain' : ' chains'), r.breadth_multiplier]].forEach(function (p) {
       run = run * (isNum(p[1]) ? p[1] : 1);
       rows += '<tr><td>' + p[0] + '</td><td class="n">' + (isNum(p[1]) ? p[1].toFixed(3) : '\u2014') + '</td><td class="n">' + fmtUsd(run) + '</td></tr>';
     });
     return '<table class="cattable wf"><thead><tr><th>Step</th><th class="n">Factor</th><th class="n">Carried value</th></tr></thead>' +
-      '<tbody>' + rows + '<tr class="wlast"><td>Implied value</td><td class="n"></td><td class="n">' + fmtUsd(r.implied_value_usd) + '</td></tr>' +
+      '<tbody>' + rows + '<tr class="wlast"><td>Implied value</td><td class="n dim">\u00b7</td><td class="n">' + fmtUsd(r.implied_value_usd) + '</td></tr>' +
       '</tbody></table><p class="note">Odds are not a factor here. They are a separate claim, printed above.</p>';
   }
   // What a position of this size returns if the token lists and the market pays up to 10x its cost.
@@ -269,18 +269,19 @@
     if (isNum(ps.gas_usd)) chips += '<li>' + fmtUsd(ps.gas_usd) + ' gas</li>';
     if (isNum(ps.hold_days)) chips += '<li>' + ps.hold_days + ' days held</li>';
     if (isNum(ps.weekly_minutes)) chips += '<li>' + ps.weekly_minutes + ' min a week</li>';
-    if (alc !== null) chips += '<li>' + (alc < 1 ? '$' + alc.toFixed(2) : fmtUsd(alc)) + ' if it lists</li>';
+    if (alc !== null) chips += '<li>' + (alc < 0.01 ? 'under $0.01' : alc < 1 ? '$' + alc.toFixed(2) : fmtUsd(alc)) + ' if it lists</li>';
     var steps = '';
     (r.plan || []).forEach(function (s, i) {
       var text = typeof s === 'string' ? s : s.text;
       var meta = typeof s === 'string' ? '' : [s.cost, s.time].filter(Boolean).join(' \u00b7 ');
-      steps += '<li>' + esc(text) + (meta ? '<span class="meta">' + esc(meta) + '</span>' : '') + '</li>';
+      steps += '<li>' + esc(text) + (meta ? ' <span class="meta">' + esc(meta) + '</span>' : '') + '</li>';
     });
-    var thin = isNum(r.category_sample) && r.category_sample < 4;
+    var n = r.category_sample, thin = isNum(n) && n < 4;
     var lowHigh = thin
-      ? '<div class="note">No quartiles here: ' + r.category_sample + ' trading protocol' +
-        (r.category_sample === 1 ? '' : 's') + ' set this category\u2019s multiple, so the value is a ' +
-        'single reading and carries no band.</div>'
+      ? '<div class="note">' + (n === 0
+          ? 'Nothing in this category trades yet, so the value is read off the snapshot median multiple and carries no band.'
+          : n === 1 ? 'One trading protocol sets this category\u2019s multiple, so the value is a single reading and carries no band.'
+          : n + ' comparables are too few to quote a quartile band, so the value is a single reading.') + '</div>'
       : isNum(r.value_low_usd) && isNum(r.value_high_usd)
       ? '<div class="band">' +
           '<span class="span" style="left:0%;width:' +
@@ -301,7 +302,7 @@
         '</button></div>' +
       '<div class="dvalue"><div class="lab">Implied value</div>' +
         '<div class="fig">' + fmtUsd(r.implied_value_usd) + '</div>' +
-        '<div class="cap">if it issued a token, at its category\u2019s learned multiple</div></div>' +
+        '<div class="cap">if it issued a token, at ' + (r.category_sample ? 'its category\u2019s learned multiple' : 'the snapshot median multiple') + '</div></div>' +
       '<div class="dband">' + lowHigh + '</div>' +
       kvs([
         ['Launch odds', EVAL ? fmtOdds(r.odds) + (isNum(r.odds) && r.odds > 0.005 ? ' <span class="dim">1 in ' + Math.round(1 / r.odds) + '</span>' : '') : DASH],
@@ -311,7 +312,8 @@
       ]) +
       '<div class="dsec"><h3>How the value is built</h3>' + waterfall(r) + '</div>' +
       '<div class="dsec"><h3>Net after gas, by position and exit</h3>' + sensitivity(r, ps) + '</div>' +
-      '<div class="dsec"><h3>What it costs to farm</h3><ul class="plan">' + chips + '</ul></div>' +
+      '<div class="dsec"><h3>What it costs to farm</h3><ul class="plan">' + chips + '</ul>' +
+        (r.verdict_why ? '<p class="note"><b>' + r.verdict + '</b> \u00b7 ' + esc(r.verdict_why) + '</p>' : '') + '</div>' +
       '<div class="dsec"><h3>Steps</h3><ol class="steps">' + steps + '</ol></div>' +
       '<div class="dsec"><h3>Comparables</h3>' + peersBlock(r) + '</div>';
     markRows(slug);
@@ -320,16 +322,23 @@
     if (close) close.addEventListener('click', function () { closeSheet(); });
   }
   function openSheet() {
+    // The narrow sheet is an overlay over the board, not a page: is-detail would push it into flow.
     if (window.matchMedia('(max-width: 900px)').matches) {
       detail.classList.add('is-open');
       document.body.classList.add('has-sheet');
-      document.body.classList.add('is-detail');
     }
   }
   function closeSheet() {
     detail.classList.remove('is-open');
     document.body.classList.remove('has-sheet');
-    document.body.classList.remove('is-detail');
+    // On a detail route the sheet is the page, so closing it has to go back to the board.
+    if (document.body.classList.contains('is-detail')) {
+      document.body.classList.remove('is-detail');
+      state.sel = null;
+      detail.innerHTML = '';
+      markRows('');
+      if (history.replaceState) history.replaceState(null, '', location.pathname + location.search);
+    }
     var sel = document.querySelector('#rows tr.is-sel');
     if (sel) sel.focus();
   }
@@ -407,30 +416,29 @@
       'the protocol issued a token: it takes the multiple its category&rsquo;s traded protocols already carry, pulls that ' +
       'multiple toward the all-category median when the category has few comparables, and adjusts for TVL momentum, age ' +
       'and chain breadth. The odds of a launch sit beside the value and are never multiplied into it.</p>' +
-      '<p>It is a claim about price per dollar of TVL, plus a separate claim about odds \u2014 not a promise of a date.</p>' +
+      '<p>It is a price per dollar of TVL, not a promise of a date.</p>' +
       figs +
       '<h3>Value: a category multiple, pulled in when the category is thin</h3>' +
-      '<p>The ' + DATA.global_sample + ' traded protocols in the snapshot carry both a market cap and a TVL, so each one ' +
-      'gives a realised multiple. A category with one comparable is weight-capped so a single name cannot set the top of ' +
-      'the board; the farther a category&rsquo;s count from a full sample, the closer its multiple sits to the all-category ' +
-      'median. Momentum, maturity and breadth then move the value inside the band, and every row carries the ' +
-      'category&rsquo;s 25th\u201375th percentile beside the point estimate, so the spread is never hidden.</p>' +
+      '<p>The ' + DATA.global_sample + ' traded protocols carry a market cap and a TVL, so each gives a realised ' +
+      'multiple. A category with one comparable keeps a seventh of the weight of its own median, so one name moves ' +
+      'the row without setting it: the thinner the category, the closer its multiple to the all-category median. ' +
+      'Momentum, maturity and breadth then move the value inside the band, and every row carries the category&rsquo;s ' +
+      '25th\u201375th percentile beside the point estimate.</p>' +
       '<h3>Odds: a logistic model, tested held out</h3>' +
       '<p>Every protocol is labelled by whether it already lists a token. A logistic regression on nine regressors is ' +
-      'fitted on four fifths of them and scored on the fifth it never saw, five times over. Those held-out folds, not ' +
-      'the training fit, produce the AUC above' +
+      'fitted on four fifths and scored on the fifth it never saw, five times over. Those held-out folds, not the ' +
+      'training fit, give the AUC above' +
       (EVAL && EVAL.fold_auc ? ': ' + EVAL.fold_auc.map(function (a) { return a.toFixed(3); }).join(' \u00b7 ') : '') + '.</p>' +
       '<h3>Rank intervals</h3>' +
-      '<p>Category multiples are resampled with a fixed seed; each row\u2019s value is recomputed on every resample and the ' +
-      '10th and 90th percentile ranks are reported beside its rank. A row whose interval is wide is a row the data cannot ' +
-      'place, and the board says so.</p>' +
+      '<p>Category multiples are resampled with a fixed seed; each row is revalued on every resample and its 10th and ' +
+      '90th percentile ranks sit beside its rank. A wide interval is a row the data cannot place.</p>' +
       '<h3>What the market pays, by category</h3>' +
       '<table class="cattable"><thead><tr><th>Category</th><th class="n">Multiple</th><th class="n">n</th><th>Spread, 25th\u201375th</th></tr></thead>' +
       '<tbody>' + rows + '</tbody></table>' +
       '<h3>What is left out</h3>' +
-      '<p>A protocol that trades is never ranked against one that does not. Wrapped, staked, bridged and exchange-issued ' +
-      'products are excluded because their token already exists under another name. Protocols that report a token id but ' +
-      'no market cap are listed on their own tab instead of being silently dropped.</p>';
+      '<p>A trading protocol is never ranked against one that does not trade. Wrapped, staked, bridged and ' +
+      'exchange-issued products are left out: their token exists under another name. A token id with no market cap ' +
+      'goes to its own tab rather than being dropped.</p>';
   }
   var TABS = ['pre-token', 'live', 'unpriced', 'method'];
   function setTab(tab) {
@@ -534,7 +542,8 @@
   renderMethod();
   if (linked) { renderDetail(state.sel, true); } else {
     var vis = visible();
-    if (vis.length) select(vis[0].slug, false, false, false);
+    // A wide screen has a sheet pane beside the board; a narrow one has an overlay, so it waits for a tap.
+    if (vis.length && window.innerWidth >= 1024) select(vis[0].slug, false, false, false);
   }
   window.__radar = {
     select: function (slug, page) { select(slug, false, !!page, true); },
