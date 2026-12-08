@@ -34,6 +34,10 @@ Protocols whose token already trades are never ranked against ones that have not
 | `out/screenshots/` | The board, a protocol's detail and a filtered view |
 | `out/dossier.json` | The summary the judge reads, written by `buildDossier` from the vendored library |
 
+## The page
+
+The dashboard is set as a printed research note rather than an app shell: warm paper, ink, one vermilion accent used only where the eye has to land, hairline rules instead of cards, a serif for names and a tabular mono for every number in a column. The reason is the one thing the page is for: comparing figures down a column and then acting on one row. Card grids, gradient panels and glow make that harder to read and make the page look like every other generated dashboard, so there are none. Charts are absent on purpose; the band next to each value is the chart.
+
 ## Run it
 
 ```sh
