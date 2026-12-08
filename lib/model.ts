@@ -555,12 +555,64 @@ function usdWords(usd: number): string {
   return `$${Math.round(usd).toLocaleString('en-US')}`;
 }
 
+/** The weekly action and the claim path a category implies, so no two categories read the same plan. */
+function cadenceFor(p: SnapshotProtocol): { weekly: string; claim: string } {
+  const c = (p.category ?? '').toLowerCase();
+  if (c.includes('lend') || c.includes('cdp') || c.includes('collateral')) {
+    return {
+      weekly: 'Borrow a small amount against the deposit and repay it inside the same week, so the position shows a supply and a borrow rather than a parked balance.',
+      claim: "the market's own rewards page",
+    };
+  }
+  if (c.includes('dex') || c.includes('yield') || c.includes('leveraged farm')) {
+    return {
+      weekly: 'Rebalance the range or shift the position once a week, so the liquidity is not counted as passive.',
+      claim: "the pool's gauge or farm tab",
+    };
+  }
+  if (c.includes('staking') || c.includes('restak')) {
+    return {
+      weekly: 'Restake the receipt once a week with a second operator, so the delegation is not a single set-and-forget stake.',
+      claim: "the operator's own dashboard",
+    };
+  }
+  if (c.includes('curator') || c.includes('allocator')) {
+    return {
+      weekly: "Check the vault's reported allocation once a week and move the position if its strategy drifts from the one you underwrote.",
+      claim: "the curator's own performance page",
+    };
+  }
+  if (c.includes('chain') || c.includes('rollup') || c.includes('l2')) {
+    return {
+      weekly: "Bridge a small amount in and out once a week and use one native application, so the address counts as an active user rather than a bridged balance.",
+      claim: "the network's own bridge or points campaign page",
+    };
+  }
+  if (c.includes('perpetual') || c.includes('derivative')) {
+    return {
+      weekly: 'Close and reopen the hedge once a week, so both the margin and the trading side register as activity.',
+      claim: "the exchange's trading rewards tab",
+    };
+  }
+  if (c.includes('stable')) {
+    return {
+      weekly: "Move the stablecoin between the protocol's own pools once a week rather than leaving it in one place.",
+      claim: "the issuer's own points programme",
+    };
+  }
+  return {
+    weekly: 'Take one qualifying action a week in the protocol itself, such as a deposit, a repayment or a vote on a live proposal.',
+    claim: "the protocol's own app or points page",
+  };
+}
+
 export function farmSteps(p: SnapshotProtocol, age: number | null, low: number, high: number): FarmStep[] {
   const chain = chainOf(p);
   const capital = capitalFor(p);
   const hold = holdDaysFor(age);
   const action = actionFor(p, capital, chain);
   const gas = capital >= 1500 ? 14 : capital >= 1000 ? 12 : 8;
+  const cadence = cadenceFor(p);
   return [
     {
       text: `Use a fresh wallet that holds only the funds you plan to farm, and keep its seed phrase offline.`,
@@ -573,7 +625,7 @@ export function farmSteps(p: SnapshotProtocol, age: number | null, low: number, 
       time: '15 minutes to set up',
     },
     {
-      text: `Make one qualifying action each week, such as a deposit, a borrow, a swap or a vote.`,
+      text: cadence.weekly,
       cost: 'about $2 of gas a week',
       time: '10 minutes a week',
     },
@@ -583,7 +635,7 @@ export function farmSteps(p: SnapshotProtocol, age: number | null, low: number, 
       time: `${hold} days`,
     },
     {
-      text: `Before you withdraw, open the protocol's own points or rewards page and claim only from the link it publishes.`,
+      text: `Before you withdraw, check ${cadence.claim} and claim only from the address it publishes.`,
       cost: 'no fee to check, and never pay to claim',
       time: '10 minutes',
     },
