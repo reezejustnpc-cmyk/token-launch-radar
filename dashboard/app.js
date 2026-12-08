@@ -263,16 +263,15 @@
       return;
     }
     var ps = r.plan_summary || {};
-    var exitShare = isNum(ps.exit_target_usd) && r.implied_value_usd > 0
-      ? Math.round((ps.exit_target_usd / r.implied_value_usd) * 100) : null;
+    // What this position claims if the token lists: its share of the pools, paid the airdrop slice.
+    var alc = isNum(ps.capital_usd) && isNum(r.implied_value_usd)
+      ? (ps.capital_usd / ((r.tvl_usd || 1) + ps.capital_usd)) * 0.0048 * r.implied_value_usd : null;
     var chips = '';
     if (isNum(ps.capital_usd)) chips += '<li>' + fmtUsd(ps.capital_usd) + ' capital</li>';
     if (isNum(ps.gas_usd)) chips += '<li>' + fmtUsd(ps.gas_usd) + ' gas</li>';
     if (isNum(ps.hold_days)) chips += '<li>' + ps.hold_days + ' days held</li>';
     if (isNum(ps.weekly_minutes)) chips += '<li>' + ps.weekly_minutes + ' min a week</li>';
-    if (isNum(ps.exit_target_usd)) {
-      chips += '<li>' + fmtUsd(ps.exit_target_usd) + ' exit' + (exitShare !== null ? ', ' + exitShare + '% of value' : '') + '</li>';
-    }
+    if (alc !== null) chips += '<li>' + (alc < 1 ? '$' + alc.toFixed(2) : fmtUsd(alc)) + ' if it lists</li>';
     var steps = '';
     (r.plan || []).forEach(function (s, i) {
       var text = typeof s === 'string' ? s : s.text;
