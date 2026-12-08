@@ -3,14 +3,11 @@
 // in model.js, shipped beside this file.
 (function () {
   'use strict';
-
   var DATA = window.RADAR;
   if (!DATA) return;
-
   var EVAL = DATA.model_eval || null;
   var WATCH = {};
   (DATA.watchlist || []).forEach(function (s) { WATCH[s] = true; });
-
   var state = {
     tab: 'pre-token',
     q: '',
@@ -21,13 +18,8 @@
     watch: false,
     sel: null
   };
-
-  /* ---------- formatting ---------- */
-
   var DASH = '\u2014';
-
   function isNum(n) { return typeof n === 'number' && isFinite(n); }
-
   function fmtUsd(n) {
     if (!isNum(n)) return DASH;
     var a = Math.abs(n);
@@ -63,11 +55,7 @@
   }
   function signClass(n) { return !isNum(n) ? 'dim' : n > 0 ? 'up' : n < 0 ? 'down' : 'dim'; }
   function el(id) { return document.getElementById(id); }
-
-  /* ---------- head: the snapshot, and the evidence behind the model ---------- */
-
   el('asof').textContent = DATA.as_of;
-
   var SEP = ' <span class="sep">&#183;</span> ';
   var top = DATA.rows.length ? DATA.rows[0] : null;
   el('snapshot').innerHTML =
@@ -78,7 +66,6 @@
     (EVAL ? SEP + 'odds model AUC <b>' + EVAL.cv_auc_mean.toFixed(2) + '</b> across ' + EVAL.folds + ' folds, Brier <b>' +
       EVAL.brier.toFixed(3) + '</b> against a ' + EVAL.base_rate.toFixed(3) + ' base rate, size curve r&#178; <b>' +
       EVAL.r2.toFixed(2) + '</b>, ' + EVAL.bootstrap + ' bootstrap ranks' : '');
-
   // The measured masthead height is the offset the sticky head and the sheet stick to.
   var bar = document.querySelector('.bar');
   function setHead() {
@@ -86,9 +73,6 @@
   }
   setHead();
   window.addEventListener('resize', setHead);
-
-  /* ---------- filters ---------- */
-
   var catSel = el('f-category');
   var chainSel = el('f-chain');
   var sortSel = el('f-sort');
@@ -98,7 +82,6 @@
   var countEl = el('count');
   var tbody = el('rows');
   var detail = el('detail');
-
   var cats = {}, chains = {};
   DATA.rows.forEach(function (r) {
     var c = r.category || 'Uncategorised';
@@ -111,9 +94,6 @@
   Object.keys(chains).sort().forEach(function (c) {
     chainSel.insertAdjacentHTML('beforeend', '<option value="' + esc(c) + '">' + esc(c) + ' (' + chains[c] + ')</option>');
   });
-
-  /* ---------- the board ---------- */
-
   function matches(r, q) {
     if (state.category !== 'all' && (r.category || 'Uncategorised') !== state.category) return false;
     if (state.chain !== 'all' && r.chains.indexOf(state.chain) < 0) return false;
@@ -124,7 +104,6 @@
     }
     return true;
   }
-
   function keyOf(r, key) {
     if (key === 'tvl') return r.tvl_usd;
     if (key === 'growth') return isNum(r.change_7d) ? r.change_7d : -Infinity;
@@ -134,7 +113,6 @@
     if (key === 'breakeven') return isNum(r.breakeven) ? r.breakeven : 99;
     return r.implied_value_usd;
   }
-
   function visible() {
     var q = state.q.trim().toLowerCase();
     var rows = DATA.rows.filter(function (r) { return matches(r, q); });
@@ -147,12 +125,10 @@
     });
     return rows;
   }
-
   var scaleMax = 1;
   DATA.rows.forEach(function (r) {
     scaleMax = Math.max(scaleMax, r.implied_value_usd, r.value_high_usd);
   });
-
   function band(r) {
     // One scale for the whole board, so a band 200px wide means the same thing in every row.
     var lo = Math.min(r.value_low_usd, r.implied_value_usd);
@@ -167,7 +143,6 @@
       '<span class="span" style="left:' + left.toFixed(1) + '%;width:' + w.toFixed(1) + '%"></span>' +
       '<span class="mark" style="left:' + Math.max(0, Math.min(99, mark)).toFixed(1) + '%"></span></span>';
   }
-
   // A probability is a figure with the same right edge as every other column; a gauge would encode
   // the same number twice.
   function fmtOdds(n) {
@@ -179,12 +154,10 @@
     if (!isNum(r.odds)) return '<span class="dim">' + DASH + '</span>';
     return fmtOdds(r.odds);
   }
-
   function rangeCell(r) {
     if (!isNum(r.rank_p10) || !isNum(r.rank_p90)) return '<span class="dim">' + DASH + '</span>';
     return '<span class="rrange">' + r.rank_p10 + '\u2013' + r.rank_p90 + '</span>';
   }
-
   // The multiple gets its own column with the sample behind it: 3x from one protocol and 3x from
   // forty are different claims.
   function multipleCell(r) {
@@ -192,7 +165,6 @@
     return '<span class="mult">' + fmtMult(r.category_multiple) +
       ' <span class="dim">n=' + r.category_sample + '</span></span>';
   }
-
   function renderTable() {
     var rows = visible();
     var html = '';
@@ -218,9 +190,7 @@
     tbody.innerHTML = html ||
       '<tr><td colspan="9" class="empty-rows">Nothing matches these filters. Clear the search or the category to see all ' +
         DATA.board_size + ' ranked protocols.</td></tr>';
-
     countEl.textContent = rows.length + ' of ' + DATA.board_size + ' ranked';
-
     document.querySelectorAll('#table thead th[data-sort]').forEach(function (th) {
       var on = th.getAttribute('data-sort') === state.sort;
       th.classList.toggle('is-sorted', on);
@@ -228,7 +198,6 @@
       if (on) th.setAttribute('aria-sort', state.desc ? 'descending' : 'ascending');
       else th.removeAttribute('aria-sort');
     });
-
     // A filter can remove the selected row; the sheet must never outlive its row.
     var still = rows.some(function (r) { return r.slug === state.sel; });
     if (!still) {
@@ -236,14 +205,10 @@
       renderDetail(null);
     }
   }
-
-  /* ---------- the sheet ---------- */
-
   function bySlug(slug) {
     for (var i = 0; i < DATA.rows.length; i++) if (DATA.rows[i].slug === slug) return DATA.rows[i];
     return null;
   }
-
   function kvs(list) {
     var html = '<div class="dkpis">';
     for (var i = 0; i < list.length; i++) {
@@ -251,7 +216,6 @@
     }
     return html + '</div>';
   }
-
   // What the market already pays for the closest thing: the three traded protocols nearest in TVL in
   // the same category, and where this row's read multiple sits among the category's realised ones.
   function peersBlock(r) {
@@ -267,7 +231,6 @@
       '<table class="cattable"><thead><tr><th>Protocol</th><th class="n">TVL</th><th class="n">mcap / TVL</th></tr></thead><tbody>' +
       body + '</tbody></table>' + pctl;
   }
-
   function renderDetail(slug) {
     var r = slug ? bySlug(slug) : null;
     if (!r) {
@@ -277,11 +240,9 @@
       detail.classList.remove('is-open');
       return;
     }
-
     var ps = r.plan_summary || {};
     var exitShare = isNum(ps.exit_target_usd) && r.implied_value_usd > 0
       ? Math.round((ps.exit_target_usd / r.implied_value_usd) * 100) : null;
-
     var chips = '';
     if (isNum(ps.capital_usd)) chips += '<li>' + fmtUsd(ps.capital_usd) + ' capital</li>';
     if (isNum(ps.gas_usd)) chips += '<li>' + fmtUsd(ps.gas_usd) + ' gas</li>';
@@ -290,14 +251,12 @@
     if (isNum(ps.exit_target_usd)) {
       chips += '<li>' + fmtUsd(ps.exit_target_usd) + ' exit' + (exitShare !== null ? ', ' + exitShare + '% of value' : '') + '</li>';
     }
-
     var steps = '';
     (r.plan || []).forEach(function (s, i) {
       var text = typeof s === 'string' ? s : s.text;
       var meta = typeof s === 'string' ? '' : [s.cost, s.time].filter(Boolean).join(' \u00b7 ');
       steps += '<li>' + esc(text) + (meta ? ' <span class="dim">(' + esc(meta) + ')</span>' : '') + '</li>';
     });
-
     var thin = isNum(r.category_sample) && r.category_sample < 4;
     var lowHigh = thin
       ? '<div class="note">No quartiles here: ' + r.category_sample + ' trading protocol' +
@@ -315,7 +274,6 @@
         (r.implied_value_usd < r.value_low_usd ? ' This row prices below its category\u2019s 25th percentile.' : '') +
         '</div>'
       : '';
-
     detail.innerHTML =
       '<div class="dhead"><div><h2 tabindex="-1">' + esc(r.name) + '</h2>' +
         '<div class="dsub">' + esc(r.slug) + ' \u00b7 rank ' + r.rank + ' of ' + DATA.board_size + '</div></div>' +
@@ -343,16 +301,13 @@
           '<tr><td>Breadth, ' + r.chains.length + ' chains</td><td class="n">' + fmtMult(r.breadth_multiplier) + '</td></tr>' +
         '</tbody></table></div>' +
       '<div class="dsec"><h3>Steps</h3><ol class="steps">' + steps + '</ol></div>';
-
     document.querySelectorAll('#rows tr').forEach(function (tr) {
       tr.classList.toggle('is-sel', tr.getAttribute('data-slug') === slug);
       tr.setAttribute('tabindex', tr.getAttribute('data-slug') === slug ? '0' : '-1');
     });
-
     var close = detail.querySelector('.dclose');
     if (close) close.addEventListener('click', function () { closeSheet(); });
   }
-
   function openSheet() {
     if (window.matchMedia('(max-width: 900px)').matches) {
       detail.classList.add('is-open');
@@ -365,7 +320,6 @@
     var sel = document.querySelector('#rows tr.is-sel');
     if (sel) sel.focus();
   }
-
   function select(slug, moveFocus) {
     state.sel = slug;
     renderDetail(slug);
@@ -381,9 +335,6 @@
     }
     if (history.replaceState) history.replaceState(null, '', '#/p/' + encodeURIComponent(slug));
   }
-
-  /* ---------- the trading set ---------- */
-
   function renderLive() {
     el('live-lead').innerHTML = 'These <b>' + DATA.live_size + '</b> protocols already trade, so the board never ranks them: ' +
       'the market has priced them. Their market cap over TVL is what the model learns from and then applies to the ' +
@@ -401,9 +352,6 @@
     });
     el('live-rows').innerHTML = html;
   }
-
-  /* ---------- listed but unpriced ---------- */
-
   function renderUnpriced() {
     var rows = DATA.unpriced || [];
     el('unpriced-lead').innerHTML = 'These <b>' + rows.length + '</b> protocols carry a token id but no market cap in this ' +
@@ -422,9 +370,6 @@
     });
     el('unpriced-rows').innerHTML = html;
   }
-
-  /* ---------- method ---------- */
-
   // Each category's own spread, on one log scale shared by the table: box from the 25th to the 75th
   // percentile of realised multiples, tick at the median. A category whose box is wide is a category
   // whose single multiple tells you little, and the table says so without a sentence.
@@ -435,13 +380,11 @@
     return '<span class="box"><i style="left:' + a.toFixed(1) + '%;width:' + Math.max(1.5, b - a).toFixed(1) + '%"></i>' +
       '<b style="left:' + at(c.multiple).toFixed(1) + '%"></b></span>';
   }
-
   function renderMethod() {
     var rows = DATA.categories.slice(0, 24).map(function (c) {
       return '<tr><td>' + esc(c.category) + '</td><td class="n">' + c.multiple.toFixed(2) + 'x</td>' +
         '<td class="n">' + c.sample + '</td><td class="sp">' + strip(c) + '</td></tr>';
     }).join('');
-
     var figs = EVAL
       ? '<div class="figs">' +
           '<div><div class="k">Odds AUC, held out</div><div class="v">' + EVAL.cv_auc_mean.toFixed(3) + ' \u00b1 ' + EVAL.cv_auc_sd.toFixed(3) + '</div></div>' +
@@ -451,7 +394,6 @@
           '<div><div class="k">Folds / bootstrap</div><div class="v">' + EVAL.folds + ' / ' + EVAL.bootstrap + '</div></div>' +
         '</div>'
       : '';
-
     el('method').innerHTML =
       '<h2>What this board claims, and what it does not</h2>' +
       '<p>A protocol with no token has a TVL the market has not priced. The board asks what that TVL would be worth if ' +
@@ -483,11 +425,7 @@
       'no market cap are listed on their own tab instead of being silently dropped.</p>';
   }
   function printables(s) { return s; }
-
-  /* ---------- tabs ---------- */
-
   var TABS = ['pre-token', 'live', 'unpriced', 'method'];
-
   function setTab(tab) {
     state.tab = tab;
     document.querySelectorAll('.tab').forEach(function (b) {
@@ -501,7 +439,6 @@
     });
     if (tab !== 'pre-token') closeSheet();
   }
-
   document.querySelectorAll('.tab').forEach(function (b) {
     b.addEventListener('click', function () { setTab(b.getAttribute('data-tab')); });
     b.addEventListener('keydown', function (e) {
@@ -514,14 +451,10 @@
       }
     });
   });
-
-  /* ---------- wiring ---------- */
-
   function syncDir() {
     dirBtn.classList.toggle('is-asc', !state.desc);
     dirBtn.setAttribute('aria-label', state.desc ? 'Sorted descending, activate for ascending' : 'Sorted ascending, activate for descending');
   }
-
   qBox.addEventListener('input', function () { state.q = qBox.value; renderTable(); });
   catSel.addEventListener('change', function () { state.category = catSel.value; renderTable(); });
   chainSel.addEventListener('change', function () { state.chain = chainSel.value; renderTable(); });
@@ -533,7 +466,6 @@
   });
   dirBtn.addEventListener('click', function () { state.desc = !state.desc; syncDir(); renderTable(); });
   watchBox.addEventListener('change', function () { state.watch = watchBox.checked; renderTable(); });
-
   document.querySelectorAll('#table thead th[data-sort]').forEach(function (th) {
     function sortBy() {
       var key = th.getAttribute('data-sort');
@@ -549,12 +481,10 @@
     });
     th.setAttribute('tabindex', '0');
   });
-
   tbody.addEventListener('click', function (e) {
     var tr = e.target.closest('tr[data-slug]');
     if (tr) select(tr.getAttribute('data-slug'), false);
   });
-
   tbody.addEventListener('keydown', function (e) {
     var tr = e.target.closest('tr[data-slug]');
     if (!tr) return;
@@ -573,11 +503,9 @@
       if (all[next]) { all[next].setAttribute('tabindex', '0'); all[next].focus(); }
     }
   });
-
   document.addEventListener('keydown', function (e) {
     if (e.key === 'Escape' && detail.classList.contains('is-open')) closeSheet();
   });
-
   // Deep links: #/p/<slug> opens a protocol. The hash is written when a row is chosen.
   function fromHash() {
     var h = location.hash.replace(/^#\/?/, '');
@@ -590,7 +518,6 @@
     }
     return false;
   }
-
   var linked = fromHash();
   syncDir();
   renderTable();
@@ -598,7 +525,6 @@
   renderUnpriced();
   renderMethod();
   if (linked) { renderDetail(state.sel); } else if (DATA.rows[0]) { select(DATA.rows[0].slug, false); }
-
   // Exposed for the screenshots and for anyone driving the page from a console.
   window.__radar = {
     select: function (slug) { select(slug, false); },

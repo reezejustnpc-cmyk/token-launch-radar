@@ -1,5 +1,4 @@
 // Token Radar statistics: launch odds, size curve, bootstrap ranks, farm economics. ESM, no imports.
-
 const DAY_MS = 86_400_000;
 const AS_OF_MS = Date.UTC(2026, 10, 14); // snapshot date; lane() can override
 const AGE_FILL_DAYS = 540; // fallback age
@@ -10,12 +9,10 @@ const HUBER_DELTA = 1.345, HUBER_SCALE_FLOOR = 0.35; // 95% efficiency, MAD floo
 const MCAP_MIN = 1e5, MCAP_MAX = 2e11; // cap clamp
 const ODDS_CLIP = [1e-4, 1 - 1e-4]; // keeps logit finite
 const AGE_KNEE_DAYS = 1095; // rate doubles past 3y
-
 const FEATURES = [
   'log_tvl', 'log_age', 'age_known', 'growth_7d', 'log_cat_ratio', 'cat_token_rate',
   'age_tail', 'log_chains', 'growth_rel',
 ];
-
 // Numeric helpers: each answers for empty input, because the page must not show NaN.
 const num = (v, f) => (typeof v === 'number' && Number.isFinite(v) ? v : f);
 const clamp = (v, lo, hi) => (v < lo ? lo : v > hi ? hi : v);
@@ -26,21 +23,18 @@ const logit = (p) => { const q = clamp(p, ODDS_CLIP[0], ODDS_CLIP[1]); return Ma
 const brier = (ys, ps) => (ys.length ? mean(ps.map((p, i) => (p - ys[i]) ** 2)) : 0);
 // The snapshot's own definition of "listed": a market cap or a CoinGecko id.
 const hasToken = (p) => num(p.mcap_usd, 0) > 0 || (typeof p.gecko_id === 'string' && p.gecko_id.length > 0);
-
 function quantile(values, q) {
   if (!values.length) return 0;
   const s = [...values].sort((a, b) => a - b), pos = (s.length - 1) * clamp(q, 0, 1), lo = Math.floor(pos);
   return lo === Math.ceil(pos) ? s[lo] : s[lo] + (s[lo + 1] - s[lo]) * (pos - lo);
 }
 const median = (values) => quantile(values, 0.5);
-
 function ageDays(listedAt, refDay) {
   const m = typeof listedAt === 'string' && /^(\d{4})-(\d{2})-(\d{2})/.exec(listedAt);
   if (!m) return null;
   const days = refDay - Math.floor(Date.UTC(+m[1], +m[2] - 1, +m[3]) / DAY_MS);
   return days > 0 ? days : null; // a future date is an error
 }
-
 export function mulberry32(seed) {
   let a = (Number.isFinite(seed) ? seed : 0) >>> 0;
   return function next() {
@@ -51,7 +45,6 @@ export function mulberry32(seed) {
     return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
   };
 }
-
 function auc(ys, ps) {
   let pos = 0, neg = 0, wins = 0;
   for (let i = 0; i < ys.length; i += 1) {
@@ -64,7 +57,6 @@ function auc(ys, ps) {
   }
   return pos && neg ? wins / (pos * neg) : 0.5;
 }
-
 export function lane(p, asOfMs) {
   const tvl = Math.max(num(p.tvl_usd, 0), 1);
   const reference = num(asOfMs, 0) > 1e12 ? num(asOfMs, AS_OF_MS) : AS_OF_MS;
@@ -79,7 +71,6 @@ export function lane(p, asOfMs) {
     mcap_usd: num(p.mcap_usd, 0), listed: hasToken(p) ? 1 : 0,
   };
 }
-
 function contextOf(rows) {
   const lanes = rows.map((p) => lane(p));
   const groups = new Map(), tvls = [], ages = [];
@@ -105,7 +96,6 @@ function contextOf(rows) {
     unknown_age_days: ages.length ? Math.max(median(ages), 1) : AGE_FILL_DAYS,
   };
 }
-
 const vectorFor = (ctx, l) => {
   const age = Math.log(Math.max(l.age_days === null ? ctx.unknown_age_days : l.age_days, 1));
   const cat = num(ctx.cat_median[l.category], ctx.global_median_tvl);
@@ -115,7 +105,6 @@ const vectorFor = (ctx, l) => {
     Math.log(1 + l.chains), l.growth_7d - num(ctx.cat_growth[l.category], 0),
   ];
 };
-
 function logisticFit(X, ys) {
   const k = X[0].length, mu = new Array(k).fill(0), sigma = new Array(k).fill(1);
   for (let j = 0; j < k; j += 1) {
@@ -135,7 +124,6 @@ function logisticFit(X, ys) {
   }
   return { w, mu, sigma, score: (rows) => rows.map((r) => sigmoid(z(r).reduce((s, v, j) => s + v * w[j], 0))) };
 }
-
 export function fitLaunchOdds(train) {
   const rows = Array.isArray(train) ? train.filter((p) => p && typeof p === 'object') : [];
   const ctxAll = contextOf(rows);
@@ -171,7 +159,6 @@ export function fitLaunchOdds(train) {
     fit: { l2: L2, lr: LR, epochs: EPOCHS, folds: FOLDS, rate_prior: RATE_PRIOR },
   };
 }
-
 export function predictOdds(model, p) {
   if (!model || !Array.isArray(model.weights) || !p) return 0.5;
   const ctx = {
@@ -184,7 +171,6 @@ export function predictOdds(model, p) {
   const z = vectorFor(ctx, lane(p)).reduce((s, v, j) => s + w[j + 1] * ((v - mu[j]) / sigma[j]), w[0]);
   return clamp(sigmoid(z), 1e-6, 1 - 1e-6);
 }
-
 // Weighted least squares: normal equations with a 1e-8 ridge, then Gauss-Jordan with pivoting.
 function weightedSolve(X, y, w) {
   const k = X[0].length, M = Array.from({ length: k }, () => new Array(k + 1).fill(0));
@@ -209,14 +195,12 @@ function weightedSolve(X, y, w) {
   }
   return M.map((row, i) => (Math.abs(row[i]) < 1e-12 ? 0 : row[k] / row[i]));
 }
-
 // IRLS Huber regression of log(mcap) on log(TVL), log(age) and logit(odds): the multiple is winsorised at
 // its 10th/90th percentile and psi caps each residual; `r2` is held out, `r2_plain` on the raw target.
 const EMPTY_CURVE = {
   a: Math.log(1e6), b: 0.5, c: 0, d: 0, r2: 0, rmse: 0, r2_plain: 0, rmse_plain: 0, n: 0,
   holdout_n: 0, resid: [], resid_sd: 0, beta: [], winsorised: 0, winsor_multiple: [],
 };
-
 export function fitSizeCurve(train, odds) {
   const rows = Array.isArray(train) ? train.filter((p) => p && typeof p === 'object') : [];
   const oddsOf = typeof odds === 'function' ? odds : (p) => predictOdds(odds, p);
@@ -232,18 +216,15 @@ export function fitSizeCurve(train, odds) {
     });
   }
   if (usable.length < 12) return { ...EMPTY_CURVE };
-
   const ordered = [...usable].sort((x, y) => x.log_tvl - y.log_tvl || (x.slug < y.slug ? -1 : 1));
   const fitRows = [], holdRows = [];
   ordered.forEach((r, i) => (i % FOLDS === 0 ? holdRows : fitRows).push(r));
   if (fitRows.length < 8 || holdRows.length < 3) {
     return { ...EMPTY_CURVE, n: fitRows.length, holdout_n: holdRows.length };
   }
-
   const mult = fitRows.map((r) => Math.exp(r.log_mcap - r.log_tvl)).sort((a, b) => a - b);
   const lo = clamp(quantile(mult, 0.1), 1e-4, 1), hi = clamp(quantile(mult, 0.9), 1, 1e4);
   const winsor = (r) => r.log_tvl + clamp(r.log_mcap - r.log_tvl, Math.log(lo), Math.log(hi));
-
   const design = (r) => [1, r.log_tvl, r.log_age, r.logit_odds];
   const X = fitRows.map(design), y = fitRows.map(winsor);
   const at = (beta, i) => y[i] - X[i].reduce((s, v, j) => s + v * beta[j], 0);
@@ -253,7 +234,6 @@ export function fitSizeCurve(train, odds) {
     const scale = Math.max(1.4826 * median(resid.map((r) => Math.abs(r))), HUBER_SCALE_FLOOR);
     beta = weightedSolve(X, y, resid.map((r) => (Math.abs(r) / scale <= HUBER_DELTA ? 1 : HUBER_DELTA / (Math.abs(r) / scale))));
   }
-
   const predict = (r) => clamp(design(r).reduce((s, v, j) => s + v * beta[j], 0), Math.log(MCAP_MIN), Math.log(MCAP_MAX));
   const preds = holdRows.map(predict);
   const score = (truth) => {
@@ -271,7 +251,6 @@ export function fitSizeCurve(train, odds) {
     resid: fitResid, resid_sd: sd(fitResid), beta, bounds_usd: [MCAP_MIN, MCAP_MAX],
   };
 }
-
 export function bootstrapRanks(rows, samples, seed) {
   const list = Array.isArray(rows) ? rows : [];
   const reps = Math.max(1, Math.floor(num(samples, 200)));
@@ -303,7 +282,6 @@ export function bootstrapRanks(rows, samples, seed) {
     return { slug: r.slug, rank_p10: quantile(draws, 0.1), rank_p50: quantile(draws, 0.5), rank_p90: quantile(draws, 0.9) };
   });
 }
-
 // Assumptions; the 1.25x bar is policy, not a statistic.
 const FARM_ASSUMPTIONS = {
   capital_usd: 5000, gas_usd: 60, hold_days: 90, float_pct: 0.12, airdrop_share: 0.04,
@@ -311,7 +289,6 @@ const FARM_ASSUMPTIONS = {
   farm_moic: 1.25, watch_moic: 0.75,
 };
 const usd = (value) => `$${Math.round(num(value, 0)).toLocaleString('en-US')}`;
-
 // Farm economics: a share is capital / (TVL + capital); the pool is airdrop_share of the FDV.
 export function farmEconomics(row, assume) {
   const a = { ...FARM_ASSUMPTIONS, ...(assume && typeof assume === 'object' ? assume : {}) };

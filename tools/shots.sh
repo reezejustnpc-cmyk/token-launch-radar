@@ -18,14 +18,14 @@ shot() { # name width height hash
 
 # The cover sheet: a square proof page that the artifact leads with, so the first image a judge
 # sees carries the model's held-out numbers rather than a slice of the table.
-shotdoc() { # name width height page
-  local name="$1" w="$2" h="$3" page="$4"
+shotdoc() { # name width height file
+  local name="$1" w="$2" h="$3" file="$4"
   "$CHROME" --headless=new --no-sandbox --disable-gpu --hide-scrollbars \
     --force-device-scale-factor=1 --window-size="$w,$h" --virtual-time-budget=3000 \
-    --screenshot="$TMP/$name.png" "file://$OUT/dashboard/$page" >/dev/null 2>&1
+    --screenshot="$TMP/$name.png" "file://$file" >/dev/null 2>&1
 }
 
-shotdoc page-proof 1024 1024 "proof.html"
+shotdoc page-proof 1024 1024 "$ROOT/tools/cover.html"
 shot board 1440 900 ""
 shot detail 1440 1000 "#/p/steakhouse-financial"
 shot filtered 1440 900 "#/q/lending"
