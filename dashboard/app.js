@@ -55,14 +55,11 @@
   el('asof').textContent = DATA.as_of;
   var SEP = ' <span class="sep">&#183;</span> ';
   var top = DATA.rows.length ? DATA.rows[0] : null;
-  // The band under the wordmark is the page's one figure and one plot: what the unpriced set is worth in
-  // total, and how much of that sits in the first rows. Every bar is a ranked row; the tallest is rank 1.
-  var sumVal = 0, vmax = 1;
-  DATA.rows.forEach(function (r) { sumVal += r.implied_value_usd; vmax = Math.max(vmax, r.implied_value_usd); });
+  var sumVal = DATA.rows.reduce(function (a, r) { return a + r.implied_value_usd; }, 0);
   el('snapshot').innerHTML =
     '<span class="leadfig"><b>' + fmtUsd(sumVal) + '</b> unpriced across <b>' + DATA.board_size + '</b> protocols</span>' +
 
-    '<span class="fine">' + DATA.early_size + ' below the $' + Math.round(DATA.floor_usd / 1e6) + 'M floor' + SEP +
+    '<span class="fine">' + DATA.early_size + ' of the ranked below the $' + Math.round(DATA.floor_usd / 1e6) + 'M floor' + SEP +
     'median multiple <b>' + DATA.global_multiple.toFixed(2) + 'x</b> from ' + DATA.global_sample + ' priced' + SEP +
     DATA.live_size + ' trading' + SEP + DATA.watchlist_size + '/' + DATA.watchlist_size + ' watchlist ranked' +
     (EVAL ? SEP + 'AUC <b>' + EVAL.cv_auc_mean.toFixed(2) + '</b> over ' + EVAL.folds + ' folds, Brier <b>' +
@@ -170,7 +167,8 @@
           '<td class="c-rank">' + r.rank + '</td>' +
           '<td class="c-name"><span class="pname">' + esc(r.name) + '</span>' +
             '<span class="pmeta">' + esc(r.category || 'Uncategorised') + '<span class="dot">&#183;</span>' +
-            esc(r.chains.slice(0, 2).join(', ')) + (r.chains.length > 2 ? ' +' + (r.chains.length - 2) : '') + '</span></td>' +
+            esc(r.chains.slice(0, 2).join(', ')) + (r.chains.length > 2 ? ' +' + (r.chains.length - 2) : '') +
+            (isNum(r.min_ticket_usd) ? '<span class="dot">&#183;</span>' + fmtUsd(r.min_ticket_usd) : '') + '</span></td>' +
           '<td class="num opt">' + fmtUsd(r.tvl_usd) + '</td>' +
           '<td class="num opt ' + signClass(r.change_7d) + '">' + fmtPct(r.change_7d) + '</td>' +
           '<td class="num opt dim">' + fmtAgeShort(r.age_days) + '</td>' +
@@ -323,7 +321,7 @@
       '<div class="dsec"><h3>What it costs to farm</h3><ul class="plan">' + chips + '</ul>' +
         '<p class="note"><b>' + esc(r.verdict) + '</b> \u00b7 ' + esc(r.verdict_why) + '</p>' +
         (isNum(r.min_ticket_usd) ? '<p class="note">At ' + (r.odds * 100).toFixed(1) + '% odds, a ticket of about ' +
-        fmtUsd(r.min_ticket_usd) + ' repays the gas.</p>' : '') +
+        fmtUsd(r.min_ticket_usd) + ' repays the gas.</p>' : '') + '</div>' +
       '<div class="dsec"><h3>Steps</h3><ol class="steps">' + steps + '</ol></div>' +
       '<div class="dsec"><h3>Comparables</h3>' + peersBlock(r) + '</div>';
     markRows(slug);

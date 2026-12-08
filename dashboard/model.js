@@ -251,8 +251,7 @@ export function bootstrapRanks(rows, samples, seed) {
 }
 export const FARM_ASSUMPTIONS = {
   capital_usd: 1000, gas_usd: 10, hold_days: 30, float_pct: 0.12, airdrop_share: 0.35,
-  capital_cost_apr: 0.05, exit_drift: 0, fdv_multiple: 0.35, min_allocation_usd: 150,
-  farm_moic: 1.25, watch_moic: 0.75,
+  capital_cost_apr: 0.05, fdv_multiple: 0.35,
 };
 const usd = (value) => `$${Math.round(num(value, 0)).toLocaleString('en-US')}`;
 export function farmEconomics(row, assume) {
