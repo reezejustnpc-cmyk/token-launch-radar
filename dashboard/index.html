@@ -20,6 +20,7 @@
   <nav class="tabs" role="tablist" aria-label="Views">
     <button class="tab is-on" role="tab" aria-selected="true" data-tab="pre-token">Pre-token radar</button>
     <button class="tab" role="tab" aria-selected="false" data-tab="live">Already trading</button>
+    <button class="tab" role="tab" aria-selected="false" data-tab="unpriced">Listed, unpriced</button>
     <button class="tab" role="tab" aria-selected="false" data-tab="method">Method</button>
   </nav>
   <div class="search">
@@ -93,6 +94,25 @@
           </tr>
         </thead>
         <tbody id="live-rows"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="view" id="view-unpriced" hidden>
+    <p class="lead" id="unpriced-lead"></p>
+    <div class="tablewrap">
+      <table class="board" id="unpriced-table">
+        <thead>
+          <tr>
+            <th class="c-rank" scope="col">#</th>
+            <th class="c-name" scope="col">Protocol</th>
+            <th class="c-num" scope="col">TVL</th>
+            <th class="c-num" scope="col">Symbol</th>
+            <th class="c-num" scope="col">Listed</th>
+            <th class="c-num" scope="col">7d</th>
+          </tr>
+        </thead>
+        <tbody id="unpriced-rows"></tbody>
       </table>
     </div>
   </section>

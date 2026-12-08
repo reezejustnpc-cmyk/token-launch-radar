@@ -20,14 +20,15 @@ implied = TVL x learned category multiple x momentum x maturity x breadth
 - **Momentum.** The protocol's own 7-day TVL change, clamped and weighted.
 - **Maturity.** How long DefiLlama has tracked it with no token, from 0.90x to 1.10x over five years.
 - **Breadth.** Each extra chain adds 2.5%, up to four chains.
+- **A band, not a point.** Every row also carries the value at its category's 25th and 75th percentile multiples, so the board shows how much of the claim rests on which protocols a category happens to hold, and never hides its spread behind a single number.
 
-Protocols whose token already trades are never ranked against ones that have not: they are shown in their own view with the market's own market cap, TVL and multiple.
+Protocols whose token already trades are never ranked against ones that have not: they are shown in their own view with the market's own market cap, TVL and multiple. A token DefiLlama lists without a market cap is neither: those 30 protocols get their own tab instead of a made-up rank.
 
 ## What a run writes
 
 | File | What it is |
 | --- | --- |
-| `out/board.json` | The ranked board: 194 rows, each with `rank`, `implied_value_usd`, the model's arithmetic and `farm_steps` |
+| `out/board.json` | The ranked board: 194 rows, each with `rank`, `implied_value_usd`, its `value_low_usd`/`value_high_usd` band, the model's arithmetic and `farm_steps` |
 | `out/data.js` | The dashboard's whole dataset as one script, no network |
 | `out/dashboard/` | `index.html`, `app.css`, `app.js`: the board, the detail view, the filters, the live-token view and the method |
 | `out/screenshots/` | The board, a protocol's detail and a filtered view |

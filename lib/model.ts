@@ -88,6 +88,9 @@ export interface CategoryRatio {
   multiple: number;
   sample: number;
   measured: boolean;
+  /** The category's own interquartile multiples: the band the claimed multiple sits inside. */
+  low: number;
+  high: number;
 }
 
 /** A farm step: the action, what it costs, and how long it takes. */
@@ -113,8 +116,13 @@ export interface BoardRow {
   token_status: 'pre-token';
   age_days: number | null;
   implied_value_usd: number;
+  /** The value at the category's 25th and 75th percentile multiples: an honest band, not a promise. */
+  value_low_usd: number;
+  value_high_usd: number;
   model: {
     category_multiple: number;
+    category_multiple_low: number;
+    category_multiple_high: number;
     category_sample: number;
     measured: boolean;
     growth_pct: number;
@@ -140,7 +148,11 @@ export interface RadarRow {
   listed_at: string | null;
   age_days: number | null;
   implied_value_usd: number;
+  value_low_usd: number;
+  value_high_usd: number;
   category_multiple: number;
+  category_multiple_low: number;
+  category_multiple_high: number;
   growth_multiplier: number;
   maturity_multiplier: number;
   breadth_multiplier: number;
@@ -176,6 +188,20 @@ export interface RadarData {
   watchlist: string[];
   rows: RadarRow[];
   live: LiveRow[];
+  /** Protocols DefiLlama lists with a token but no market cap: the board cannot price them, and says so. */
+  unpriced: UnpricedRow[];
+}
+
+/** A protocol whose token is listed but has no market cap in the snapshot. */
+export interface UnpricedRow {
+  slug: string;
+  name: string;
+  category: string | null;
+  chains: string[];
+  tvl_usd: number;
+  symbol: string | null;
+  listed_at: string | null;
+  change_7d: number | null;
 }
 
 /** Why the snapshot is not one this model can score. */
@@ -193,7 +219,17 @@ function finite(value: unknown, fallback: number): number {
   return typeof value === 'number' && Number.isFinite(value) ? value : fallback;
 }
 
-/** The median of a non-empty list of numbers. */
+/** A quantile of a sorted copy: the band a category's realised multiples actually spread over. */
+function quantile(values: number[], q: number): number {
+  if (values.length === 0) return 0;
+  const sorted = [...values].sort((a, b) => a - b);
+  const pos = (sorted.length - 1) * q;
+  const lo = Math.floor(pos);
+  const hi = Math.ceil(pos);
+  if (lo === hi) return sorted[lo]!;
+  return sorted[lo]! + (sorted[hi]! - sorted[lo]!) * (pos - lo);
+}
+
 function median(values: number[]): number {
   const sorted = [...values].sort((a, b) => a - b);
   const mid = sorted.length >> 1;
@@ -278,7 +314,18 @@ export function learnMultiples(
     const prior = model.shrink_prior;
     const blended = (own * ratios.length + global * prior) / (ratios.length + prior);
     const multiple = clamp(measuredEnough ? own : blended, model.ratio_floor, model.ratio_ceiling);
-    byCategory.set(category, { category, multiple: round4(multiple), sample: ratios.length, measured: measuredEnough });
+    // The band: the category's own quartiles, widened to hold the claimed multiple so a row's low is
+    // never above its high, and clamped the same way as the multiple itself.
+    const low = clamp(Math.min(quantile(ratios, 0.25), multiple), model.ratio_floor, model.ratio_ceiling);
+    const high = clamp(Math.max(quantile(ratios, 0.75), multiple), model.ratio_floor, model.ratio_ceiling);
+    byCategory.set(category, {
+      category,
+      multiple: round4(multiple),
+      sample: ratios.length,
+      measured: measuredEnough,
+      low: round4(low),
+      high: round4(high),
+    });
   }
 
   return { global: round4(global), globalSample: measured.length, byCategory };
@@ -292,7 +339,7 @@ export function multipleFor(
   const key = p.category ?? 'Uncategorised';
   const found = learned.byCategory.get(key);
   if (found !== undefined) return found;
-  return { category: key, multiple: learned.global, sample: 0, measured: false };
+  return { category: key, multiple: learned.global, sample: 0, measured: false, low: learned.global, high: learned.global };
 }
 
 /** The three adjustments and the implied value one protocol gets under `model`. */
@@ -301,7 +348,7 @@ export function impliedValue(
   asOf: string,
   model: ModelConstants,
   learned: { global: number; byCategory: Map<string, CategoryRatio> },
-): { implied: number; ratio: CategoryRatio; growthPct: number; growthMult: number; maturityMult: number; breadthMult: number; age: number | null } {
+): { implied: number; impliedLow: number; impliedHigh: number; ratio: CategoryRatio; growthPct: number; growthMult: number; maturityMult: number; breadthMult: number; age: number | null } {
   const age = ageDays(asOf, protocol.listed_at);
   const ratio = multipleFor(protocol, learned);
 
@@ -316,11 +363,14 @@ export function impliedValue(
   const extraChains = clamp(protocol.chains.length - 1, 0, model.breadth_max_chains);
   const breadthMult = 1 + extraChains * model.breadth_weight;
 
-  const implied = Math.max(
-    1,
-    Math.round(protocol.tvl_usd * ratio.multiple * growthMult * maturityMult * breadthMult),
-  );
-  return { implied, ratio, growthPct, growthMult, maturityMult, breadthMult, age };
+  const at = (multiple: number): number =>
+    Math.max(1, Math.round(protocol.tvl_usd * multiple * growthMult * maturityMult * breadthMult));
+  const implied = at(ratio.multiple);
+  // The band: the same arithmetic at the category's quartile multiples, so a reader sees how much of
+  // the claim rests on which protocols the category happens to hold.
+  const impliedLow = Math.min(at(ratio.low), implied);
+  const impliedHigh = Math.max(at(ratio.high), implied);
+  return { implied, impliedLow, impliedHigh, ratio, growthPct, growthMult, maturityMult, breadthMult, age };
 }
 
 /** The snapshot's protocol by slug. */
@@ -364,8 +414,12 @@ export function buildBoard(snapshot: Snapshot, model: ModelConstants = MODEL): B
     token_status: 'pre-token',
     age_days: s.age,
     implied_value_usd: s.implied,
+    value_low_usd: s.impliedLow,
+    value_high_usd: s.impliedHigh,
     model: {
       category_multiple: s.ratio.multiple,
+      category_multiple_low: s.ratio.low,
+      category_multiple_high: s.ratio.high,
       category_sample: s.ratio.sample,
       measured: s.ratio.measured,
       growth_pct: round4(s.growthPct),
@@ -504,7 +558,11 @@ export function radarRow(row: BoardRow): RadarRow {
     listed_at: row.listed_at,
     age_days: row.age_days,
     implied_value_usd: row.implied_value_usd,
+    value_low_usd: row.value_low_usd,
+    value_high_usd: row.value_high_usd,
     category_multiple: row.model.category_multiple,
+    category_multiple_low: row.model.category_multiple_low,
+    category_multiple_high: row.model.category_multiple_high,
     plan: row.plan,
     growth_multiplier: row.model.growth_multiplier,
     maturity_multiplier: row.model.maturity_multiplier,
@@ -516,6 +574,21 @@ export function radarRow(row: BoardRow): RadarRow {
 export function buildRadar(snapshot: Snapshot, model: ModelConstants = MODEL): { board: BoardRow[]; radar: RadarData } {
   const board = buildBoard(snapshot, model);
   const live = liveRows(snapshot);
+  // A token DefiLlama lists without a market cap is neither pre-token nor priced: naming these
+  // separately is the honest answer, and it keeps them out of a ranking they cannot support.
+  const unpriced: UnpricedRow[] = snapshot.protocols
+    .filter((p) => p.gecko_id !== null && (p.mcap_usd === null || p.mcap_usd <= 0))
+    .sort((a, b) => b.tvl_usd - a.tvl_usd)
+    .map((p) => ({
+      slug: p.slug,
+      name: p.name,
+      category: p.category,
+      chains: p.chains,
+      tvl_usd: p.tvl_usd,
+      symbol: p.symbol,
+      listed_at: p.listed_at,
+      change_7d: p.change_7d,
+    }));
   const learned = learnMultiples(snapshot, model);
   const early = board.filter((r) => !snapshot.watchlist.includes(r.slug)).length;
   const categories = [...learned.byCategory.values()].sort((a, b) => b.sample - a.sample || b.multiple - a.multiple);
@@ -535,6 +608,7 @@ export function buildRadar(snapshot: Snapshot, model: ModelConstants = MODEL): {
     watchlist: snapshot.watchlist,
     rows: board.map(radarRow),
     live,
+    unpriced,
   };
   return { board, radar };
 }

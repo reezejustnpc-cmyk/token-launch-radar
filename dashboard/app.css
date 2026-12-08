@@ -195,6 +195,17 @@ td.c-num { font-family: var(--mono); font-size: 12.5px; white-space: nowrap; }
 }
 .bar > i { position: absolute; inset: 0 auto 0 0; background: linear-gradient(90deg, rgba(79, 227, 193, 0.45), var(--teal)); }
 
+/* The band: a category's quartile multiples as a span, with a tick where the median sits. */
+.band {
+  position: relative; height: 4px; border-radius: 3px; background: rgba(255, 255, 255, 0.06);
+  margin-top: 4px; min-width: 60px;
+}
+.band > i { position: absolute; top: 0; bottom: 0; border-radius: 3px; background: rgba(79, 227, 193, 0.34); }
+.band > b { position: absolute; top: -2px; bottom: -2px; width: 2px; margin-left: -1px; background: var(--amber); border-radius: 1px; }
+.range { margin-top: 3px; font-size: 10.5px; color: var(--ink3); letter-spacing: 0.2px; white-space: nowrap; }
+.bandnote { margin-top: 10px; font-size: 12px; line-height: 1.5; color: var(--ink3); }
+.bandnote strong { color: var(--ink); font-weight: 600; }
+
 /* ---------- detail ---------- */
 
 .detail {

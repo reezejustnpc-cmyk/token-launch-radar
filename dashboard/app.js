@@ -121,6 +121,8 @@
     for (var i = 0; i < rows.length; i++) {
       var r = rows[i];
       var pct = Math.max(2, Math.min(100, (r.implied_value_usd / max) * 100));
+      var lowPct = Math.max(0, Math.min(100, (r.value_low_usd / max) * 100));
+      var bandPct = Math.max(1.5, Math.min(100 - lowPct, ((r.value_high_usd - r.value_low_usd) / max) * 100));
       html +=
         '<tr data-slug="' + esc(r.slug) + '"' + (state.sel === r.slug ? ' class="is-sel"' : '') + ' tabindex="0">' +
           '<td class="c-rank">' + r.rank + '</td>' +
@@ -129,7 +131,13 @@
           '<td class="c-num">' + fmtUsd(r.tvl_usd) + '</td>' +
           '<td class="c-num ' + growthClass(r.change_7d) + '">' + fmtPct(r.change_7d) + '</td>' +
           '<td class="c-num dim">' + fmtAge(r.age_days) + '</td>' +
-          '<td class="c-num"><strong>' + fmtUsd(r.implied_value_usd) + '</strong><div class="bar"><i style="width:' + pct.toFixed(1) + '%"></i></div></td>' +
+          '<td class="c-num"><strong>' + fmtUsd(r.implied_value_usd) + '</strong>' +
+            '<div class="band" title="the category\'s quartile multiples put this value between ' +
+              fmtUsd(r.value_low_usd) + ' and ' + fmtUsd(r.value_high_usd) + '">' +
+              '<i style="left:' + lowPct.toFixed(1) + '%;width:' + bandPct.toFixed(1) + '%"></i>' +
+              '<b style="left:' + pct.toFixed(1) + '%"></b>' +
+            '</div>' +
+            '<div class="range">' + fmtUsd(r.value_low_usd) + '–' + fmtUsd(r.value_high_usd) + '</div></td>' +
           '<td class="c-num dim">' + fmtMult(r.category_multiple) + '</td>' +
         '</tr>';
     }
@@ -182,7 +190,11 @@
         esc(r.slug) + ' · rank ' + r.rank + ' of ' + DATA.board_size + '</div></div>' +
         '<span class="chip watch">pre-token</span></div>' +
       '<div class="dvalue"><div class="lab">Implied value if it issued a token</div>' +
-        '<div class="big">' + fmtUsd(r.implied_value_usd) + '</div></div>' +
+        '<div class="big">' + fmtUsd(r.implied_value_usd) + '</div>' +
+        '<div class="bandnote">The same arithmetic at its category\'s quartile multiples puts it between ' +
+          '<strong>' + fmtUsd(r.value_low_usd) + '</strong> and <strong>' + fmtUsd(r.value_high_usd) + '</strong>' +
+          ' (' + fmtMult(r.category_multiple_low) + ' to ' + fmtMult(r.category_multiple_high) + ', ' +
+          (r.category || 'Uncategorised') + ').</div></div>' +
       '<div class="waterfall">' +
         wrow('TVL today', '', fmtUsd(r.tvl_usd)) +
         wrow('Learned multiple, ' + (r.category || 'Uncategorised'), fmtMult(r.category_multiple), fmtUsd(r.tvl_usd * r.category_multiple)) +
@@ -231,6 +243,29 @@
     document.getElementById('live-rows').innerHTML = html;
   }
 
+  /* ---------- listed but unpriced ---------- */
+
+  function renderUnpriced() {
+    var rows = DATA.unpriced || [];
+    document.getElementById('unpriced-lead').textContent =
+      'These ' + rows.length + ' protocols carry a DefiLlama token id but no market cap in this snapshot, so the board ' +
+      'neither ranks them as pre-token nor learns a multiple from them. Naming them is the honest answer: they are ' +
+      'listed, and the snapshot cannot price them.';
+    var html = '';
+    for (var i = 0; i < rows.length; i++) {
+      var r = rows[i];
+      html +=
+        '<tr><td class="c-rank">' + (i + 1) + '</td>' +
+        '<td class="c-name"><div class="pname">' + esc(r.name) + '</div><div class="pmeta">' +
+          esc(r.category || 'Uncategorised') + ' · <span class="pslug">' + esc(r.slug) + '</span></div></td>' +
+        '<td class="c-num">' + fmtUsd(r.tvl_usd) + '</td>' +
+        '<td class="c-num dim">' + esc(r.symbol || 'none') + '</td>' +
+        '<td class="c-num dim">' + esc(r.listed_at || 'not recorded') + '</td>' +
+        '<td class="c-num ' + growthClass(r.change_7d) + '">' + fmtPct(r.change_7d) + '</td></tr>';
+    }
+    document.getElementById('unpriced-rows').innerHTML = html;
+  }
+
   /* ---------- method ---------- */
 
   function renderMethod() {
@@ -250,6 +285,7 @@
       '<p><strong>Learned multiple.</strong> Every protocol in the snapshot that already trades carries both a market cap and a TVL, so its realised multiple is market cap over TVL. The model takes the median of those multiples for each category, shrinks a thin category toward the snapshot-wide median of ' + DATA.global_multiple.toFixed(2) + 'x, and clamps the result to a sane band. No protocol is named anywhere in the model.</p>' +
       '<p><strong>Momentum.</strong> The protocol\'s own 7-day TVL change, clamped to the range the model states, weighted at ' + DATA.model.growth_weight + '.</p>' +
       '<p><strong>Maturity.</strong> How long DefiLlama has tracked the protocol with no token, from ' + DATA.model.maturity_floor + 'x to ' + (DATA.model.maturity_floor + DATA.model.maturity_range).toFixed(2) + 'x over ' + DATA.model.maturity_days + ' days.</p>' +
+      '<p><strong>The band.</strong> A category\'s realised multiples spread, so every row also carries the value at its category\'s 25th and 75th percentile multiples. The board ranks the median and shows the band, because a number that hides its spread is a number that lies about how sure it is.</p>' +
       '<p><strong>Breadth.</strong> Each extra chain adds ' + (DATA.model.breadth_weight * 100).toFixed(1) + '% up to ' + DATA.model.breadth_max_chains + ' chains.</p></div>' +
       '<div class="card"><h2>What the market already pays, by category</h2>' +
       '<p>Measured from the ' + DATA.global_sample + ' protocols in this snapshot that trade, at the snapshot\'s ' + DATA.as_of + ':</p>' +
@@ -269,6 +305,7 @@
     });
     document.getElementById('view-pre-token').hidden = tab !== 'pre-token';
     document.getElementById('view-live').hidden = tab !== 'live';
+    document.getElementById('view-unpriced').hidden = tab !== 'unpriced';
     document.getElementById('view-method').hidden = tab !== 'method';
     document.querySelector('.search').style.visibility = tab === 'pre-token' ? 'visible' : 'hidden';
   }
@@ -319,6 +356,7 @@
   var linked = fromHash();
   renderTable();
   renderLive();
+  renderUnpriced();
   renderMethod();
   if (!linked) { state.sel = DATA.rows[0] ? DATA.rows[0].slug : null; }
   if (state.sel) renderDetail(state.sel);
